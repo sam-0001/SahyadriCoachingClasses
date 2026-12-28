@@ -36,7 +36,7 @@ function Editor({ type, record, done }: { type: string; record: any; done: (save
     finally { setBusy(false); }
   }
   return (
-    <dialog ref={ref} onClose={() => done(false)} className="m-auto max-h-[92vh] w-[min(36rem,95vw)] bg-white p-6 backdrop:bg-black/50">
+    <dialog ref={ref} onClose={() => done(false)} className="card m-auto max-h-[92vh] w-[min(36rem,95vw)] p-6 shadow-2xl backdrop:bg-black/50">
       <form onSubmit={save} className="grid gap-4" noValidate>
         <h2 className="text-xl font-bold">{record ? 'Edit' : 'Add'} {one}</h2>
         {fields.map(([k, label, t = 'text']) => {
@@ -72,7 +72,7 @@ export default function Resource({ type }: { type: string }) {
     <>
       <button className="btn-green mb-5" onClick={() => setEditing(null)}>Add {CONFIG[type].one}</button>
       {isResults && (
-        <div className="mb-5 border border-line bg-white p-4">
+        <div className="card mb-5 p-4">
           <p className="text-sm">Check each name and percentage against the marksheet. Then tick the students, enter the exam year and publish.</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <label className="label">Exam year<input className="field" value={year} onChange={(e) => setYear(e.target.value)} /></label>
@@ -85,7 +85,7 @@ export default function Resource({ type }: { type: string }) {
       )}
       {error && <p role="alert" className="mb-3 font-semibold text-burgundy">{error}</p>}
       <Status {...q}>
-        <ul className="bg-white">
+        <ul className="card divide-y divide-line overflow-hidden">
           {q.data?.map((r) => {
             const img = r.photo?.url || r.image?.url;
             const state = isResults || type === 'testimonials' ? (r.published ? 'Published' : 'Draft') : r.visible ? 'Visible' : 'Hidden';
@@ -94,7 +94,7 @@ export default function Resource({ type }: { type: string }) {
                 {isResults && <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r._id)} onChange={(e) => setPicked(e.target.checked ? [...picked, r._id] : picked.filter((x) => x !== r._id))} />}
                 {img && <img src={img} alt="" loading="lazy" className="h-14 w-12 object-cover object-top" />}
                 <div className="min-w-32 grow"><b>{r.name || r.title || r.description}</b><p className="text-sm text-ink/60">{isResults ? `Class ${r.standard} · ${r.percentage}% · ${r.year || 'year not set'}` : r.qualification || r.category || r.summary || r.review?.slice(0, 80)}</p></div>
-                <span className="border border-line px-2 py-0.5 text-xs font-bold">{state}</span>
+                <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${state === 'Published' || state === 'Visible' ? 'border-forest/30 bg-forest/10 text-forest' : 'border-line bg-soft text-ink/70'}`}>{state}</span>
                 <button className="link" onClick={() => setEditing(r)}>Edit</button>
                 <button className="font-bold text-burgundy" onClick={() => confirm('Delete this permanently?') && run(() => api(`/admin/${type}/${r._id}`, 'DELETE'))}>Delete</button>
               </li>

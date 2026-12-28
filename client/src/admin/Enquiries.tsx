@@ -5,7 +5,22 @@ import { api, tel, useApi, wa } from '../lib';
 
 const STATUSES = ['New', 'Contacted', 'Follow-up', 'Demo Scheduled', 'Converted', 'Closed'];
 const when = (d: string) => new Date(d).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' });
-export const Badge = ({ status }: { status: string }) => <span className={`border px-2 py-0.5 text-xs font-bold ${status === 'New' ? 'border-burgundy text-burgundy' : status === 'Converted' ? 'border-forest bg-forest text-white' : 'border-line'}`}>{status}</span>;
+export const Badge = ({ status }: { status: string }) => {
+  const tone =
+    status === 'New'
+      ? 'border-burgundy/40 bg-burgundy/10 text-burgundy'
+      : status === 'Converted'
+        ? 'border-forest bg-forest text-white'
+        : status === 'Follow-up' || status === 'Demo Scheduled'
+          ? 'border-navy/30 bg-navy/10 text-navy'
+          : 'border-line bg-soft text-ink/80';
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${tone}`}>
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
+      {status}
+    </span>
+  );
+};
 
 function Detail({ e, onChange }: { e: any; onChange: () => void }) {
   const [error, setError] = useState('');
@@ -49,10 +64,10 @@ export default function Enquiries() {
       <div className="mb-5 grid grid-cols-2 gap-3 lg:grid-cols-5">{field('search', 'Search')}{select('standard', 'Class', [5, 6, 7, 8, 9, 10])}{select('status', 'Status', STATUSES)}{field('from', 'From', 'date')}{field('to', 'To', 'date')}</div>
       <Status {...q}>
         <p className="mb-2 text-sm">{q.data?.total} enquiries</p>
-        <ul className="bg-white">
+        <ul className="card divide-y divide-line overflow-hidden">
           {q.data?.items.map((e) => (
             <li key={e._id} className="border-b border-line">
-              <button className="flex w-full flex-wrap items-center gap-3 p-4 text-left hover:bg-soft" aria-expanded={open === e._id} onClick={() => setOpen(open === e._id ? '' : e._id)}>
+              <button className="flex w-full flex-wrap items-center gap-3 p-4 text-left transition-colors hover:bg-soft/70" aria-expanded={open === e._id} onClick={() => setOpen(open === e._id ? '' : e._id)}>
                 <span className="grow"><b>{e.studentName || e.name}</b>{e.standard && ` · ${e.standard}th`} · {e.mobile}<span className="block text-xs text-ink/60">{e.enquiryId} · {when(e.createdAt)}</span></span><Badge status={e.status} />
               </button>
               {open === e._id && <Detail e={e} onChange={q.reload} />}

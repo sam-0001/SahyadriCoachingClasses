@@ -23,7 +23,7 @@ export default function SettingsPage({ reloadSite }: { reloadSite: () => void })
     catch (x) { setMsg((x as Error).message); setErrors((x as ApiError).fields); }
   }
   return (
-    <form onSubmit={save} noValidate className="grid max-w-2xl gap-4 bg-white p-6">
+    <form onSubmit={save} noValidate className="card grid max-w-2xl gap-4 p-6">
       <ImageInput label="Logo" value={{ url: v.logoUrl }} onChange={(i) => set('logoUrl', i.url || '/logo.webp')} />
       <ImageInput label="Homepage photograph (classroom or teaching)" value={{ url: v.heroImage }} onChange={(i) => set('heroImage', i.url)} />
       {FIELDS.map(([k, label, t]) => <label key={k} className="label">{label}{t === 'area' ? <textarea className="field" rows={3} value={v[k]} onChange={(e) => set(k, e.target.value)} /> : <input className="field" value={v[k]} onChange={(e) => set(k, e.target.value)} />}{errors[k] && <span className="block text-burgundy">{errors[k]}</span>}</label>)}

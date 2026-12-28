@@ -1,10 +1,22 @@
-import { ArrowRight, BookOpen, ClipboardCheck, LineChart, PencilLine, UserRound, Users } from 'lucide-react';
+import {
+  ArrowRight,
+  Award,
+  BookOpen,
+  ClipboardCheck,
+  GraduationCap,
+  LineChart,
+  PencilLine,
+  Phone,
+  Sparkles,
+  UserRound,
+  Users,
+} from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { ContactDetails, MapFrame } from '../components/Contact';
 import { FacultyCard, ResultCard, useSettings } from '../components/ui';
-import { useApi, useTitle, type Faculty, type Photo, type Result, type Testimonial } from '../lib';
-import { Lightbox, useLightbox } from './Showcase';
+import { tel, useApi, useTitle, type Faculty, type Photo, type Result, type Testimonial } from '../lib';
 import { PROGRAMMES } from './Courses';
+import { Lightbox, useLightbox } from './Showcase';
 
 const WHY = [
   [Users, 'Experienced Faculty', 'Teachers with postgraduate and teaching qualifications guide each class.'],
@@ -14,9 +26,13 @@ const WHY = [
   [PencilLine, 'Exam Preparation', 'Practice in writing complete, well-presented answers on time.'],
   [LineChart, 'Progress Monitoring', 'Performance is followed over the year, not only before exams.'],
 ] as const;
+
 const STAGES = [
-  ['Understand', 'Concepts explained clearly, with examples.'], ['Practise', 'Guided exercises, then independent work.'],
-  ['Evaluate', 'Tests that show strengths and gaps.'], ['Improve', 'Mistakes reviewed and doubts cleared.'], ['Achieve', 'Confidence carried into examinations.'],
+  ['Understand', 'Concepts explained clearly, with examples.'],
+  ['Practise', 'Guided exercises, then independent work.'],
+  ['Evaluate', 'Tests that show strengths and gaps.'],
+  ['Improve', 'Mistakes reviewed and doubts cleared.'],
+  ['Achieve', 'Confidence carried into examinations.'],
 ];
 
 export default function Home() {
@@ -28,58 +44,167 @@ export default function Home() {
   const reviews = useApi<Testimonial[]>('/testimonials').data?.slice(0, 3) ?? [];
   const box = useLightbox();
 
+  const facts = [
+    ['Classes', '5th to 10th'],
+    ['Mediums', 'Marathi & Semi-English'],
+    ['Core Subjects', '4 Subjects'],
+    ['Educators', faculty?.length ? `${faculty.length} Faculty Members` : 'Qualified Faculty'],
+  ];
+
   return (
     <>
-      <section className="border-b border-line">
-        <div className="wrap grid gap-10 py-10 md:py-16 lg:grid-cols-[1.1fr_1fr] lg:items-stretch">
+      <section className="border-b border-line bg-gradient-to-b from-white via-ivory to-ivory">
+        <div className="wrap grid gap-10 py-10 md:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-stretch">
           <div className="reveal self-center">
-            <p className="eyebrow">Sahyadri Coaching Classes | Jamner</p>
-            <h1 className="mt-5 whitespace-pre-line text-[2.35rem] font-extrabold leading-[1.08] sm:text-5xl lg:text-[3.4rem]">{s.heroTitle}</h1>
-            <p className="mt-6 max-w-xl text-lg text-ink/80">{s.heroText}</p>
-            <p className="mt-6 border-l-4 border-burgundy pl-4 font-bold text-deep">Classes 5th to 10th<br />Marathi & Semi-English Medium</p>
+            <span className="inline-flex items-center gap-2 rounded-full border border-forest/20 bg-forest/[0.06] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-forest">
+              <Sparkles size={13} aria-hidden />
+              Admissions Open · Jamner
+            </span>
+            <h1 className="mt-5 whitespace-pre-line text-[2.25rem] font-extrabold leading-[1.08] sm:text-5xl lg:text-[3.35rem]">
+              {s.heroTitle}
+            </h1>
+            <p className="mt-5 max-w-xl text-base leading-relaxed text-ink/80 sm:text-lg">{s.heroText}</p>
+            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-l-4 border-burgundy pl-4 font-bold text-deep">
+              <span>Classes 5th to 10th</span>
+              <span className="hidden h-4 w-px bg-line sm:inline-block" aria-hidden />
+              <span>Marathi &amp; Semi-English Medium</span>
+            </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link className="btn-primary" to="/book-demo">Book a Free Demo Class</Link>
+              <Link className="btn-primary" to="/book-demo">
+                Book a Free Demo Class
+                <ArrowRight size={16} aria-hidden />
+              </Link>
               <Link className="btn-line" to="/courses">Explore Our Courses</Link>
             </div>
-            <p lang="mr" className="mt-8 text-xl font-semibold text-navy">ज्ञानं परमं ध्येयम्</p>
+            <p lang="mr" className="mt-8 flex items-center gap-3 text-lg font-bold text-navy">
+              <span className="h-0.5 w-6 bg-gold" aria-hidden />
+              ज्ञानं परमं ध्येयम्
+            </p>
           </div>
-          {s.heroImage
-            ? <img src={s.heroImage} alt="Learning at Sahyadri Coaching Classes, Jamner" fetchPriority="high" width={900} height={1000} className="reveal aspect-[4/5] h-full w-full object-cover sm:aspect-[4/3] lg:aspect-auto lg:min-h-[34rem]" />
-            : (
-              <div className="reveal flex flex-col justify-between gap-10 bg-deep p-8 text-white sm:p-12">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">What we teach</p>
-                <ul lang="mr" className="text-4xl font-bold sm:text-5xl">
-                  {[['गणित', 'Mathematics'], ['विज्ञान', 'Science'], ['इंग्रजी', 'English'], ['मराठी', 'Marathi']].map(([mr, en]) => (
-                    <li key={en} className="flex items-baseline justify-between gap-4 border-b border-white/20 py-4">{mr}<span lang="en" className="text-sm font-semibold text-white/70">{en}</span></li>
-                  ))}
-                </ul>
-                <p lang="mr" className="text-white/80">५ वी ते १० वी · सेमी इंग्रजी | मराठी</p>
+
+          {s.heroImage ? (
+            <div className="reveal overflow-hidden rounded-lg border border-line bg-white shadow-[0_18px_40px_-24px_rgba(23,61,41,0.35)]">
+              <img
+                src={s.heroImage}
+                alt="Learning at Sahyadri Coaching Classes, Jamner"
+                fetchPriority="high"
+                width={900}
+                height={1000}
+                className="aspect-[4/5] h-full w-full object-cover sm:aspect-[4/3] lg:aspect-auto lg:min-h-[34rem]"
+              />
+            </div>
+          ) : (
+            <div className="surface-dark hero-grid-bg reveal relative flex flex-col justify-between gap-8 overflow-hidden rounded-lg bg-deep p-7 text-white shadow-[0_20px_48px_-24px_rgba(23,61,41,0.55)] sm:p-10">
+              <div className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-forest/45 blur-3xl" aria-hidden />
+              <div className="relative flex items-center justify-between gap-3">
+                <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">What we teach</p>
+                <span className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white">
+                  <GraduationCap size={18} aria-hidden />
+                </span>
               </div>
-            )}
+              <ul lang="mr" className="relative">
+                {[
+                  ['गणित', 'Mathematics'],
+                  ['विज्ञान', 'Science'],
+                  ['इंग्रजी', 'English'],
+                  ['मराठी', 'Marathi'],
+                ].map(([mr, en]) => (
+                  <li key={en} className="border-b border-white/15 last:border-b-0">
+                    <Link
+                      to="/courses"
+                      className="group flex items-baseline justify-between gap-4 py-4 transition-colors hover:text-gold"
+                    >
+                      <span className="text-3xl font-bold sm:text-4xl">{mr}</span>
+                      <span lang="en" className="inline-flex items-center gap-2 text-sm font-semibold text-white/75 group-hover:text-white">
+                        {en}
+                        <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" aria-hidden />
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="relative flex flex-wrap items-center justify-between gap-3 border-t border-white/15 pt-4 text-sm text-white/85">
+                <span lang="mr" className="font-semibold">५ वी ते १० वी · सेमी इंग्रजी | मराठी</span>
+                <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-bold text-white">SSC Board</span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        <div className="border-t border-line/80 bg-white/80">
+          <dl className="wrap grid grid-cols-2 divide-line/80 sm:grid-cols-4 sm:divide-x">
+            {facts.map(([label, value]) => (
+              <div key={label} className="py-5 pr-4 sm:px-5 sm:first:pl-0">
+                <dt className="text-xs font-bold uppercase tracking-[0.14em] text-ink/55">{label}</dt>
+                <dd className="mt-1 text-base font-extrabold text-deep sm:text-lg">{value}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
       </section>
 
       <section className="section bg-white">
-        <div className="wrap grid gap-10 md:grid-cols-[1fr_1.3fr]">
-          <div><p className="eyebrow">Our institute</p><h2 className="h2">Education That Builds Confidence.</h2></div>
-          <div><p className="whitespace-pre-line text-lg">{s.introText}</p><Link className="btn-line mt-8" to="/about">About Us</Link></div>
+        <div className="wrap grid gap-10 md:grid-cols-[1fr_1.35fr] md:items-start">
+          <div>
+            <p className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />Our institute</p>
+            <h2 className="h2">Education That Builds Confidence.</h2>
+          </div>
+          <div>
+            <p className="whitespace-pre-line text-lg leading-relaxed text-ink/85">{s.introText}</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link className="btn-line" to="/about">About Us</Link>
+              <Link className="link px-2" to="/faculty">Meet our educators <ArrowRight size={16} aria-hidden /></Link>
+            </div>
+          </div>
         </div>
       </section>
 
       <section className="section">
         <div className="wrap">
-          <p className="eyebrow">Courses</p><h2 className="h2">Find the Right Learning Programme</h2>
-          <div className="mt-10 grid border border-line lg:grid-cols-3">
+          <div className="max-w-2xl">
+            <p className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />Courses</p>
+            <h2 className="h2">Find the Right Learning Programme</h2>
+          </div>
+          <div className="mt-10 grid gap-5 lg:grid-cols-3">
             {PROGRAMMES.map((p) => {
               const dark = p.key === 'ssc';
               return (
-                <article key={p.key} className={`flex flex-col border-line p-7 max-lg:border-b lg:border-r lg:last:border-r-0 ${dark ? 'bg-deep text-white' : 'bg-white'}`}>
-                  <p className={`text-5xl font-extrabold ${dark ? 'text-white' : 'text-forest'}`}>{p.range}</p>
+                <article
+                  key={p.key}
+                  className={`group flex flex-col rounded-lg border p-7 transition-all duration-200 hover:-translate-y-0.5 ${
+                    dark
+                      ? 'surface-dark border-deep bg-deep text-white shadow-[0_14px_32px_-18px_rgba(23,61,41,0.55)] hover:shadow-[0_18px_38px_-16px_rgba(23,61,41,0.65)]'
+                      : 'border-line bg-white shadow-[0_1px_3px_rgba(23,61,41,0.05)] hover:border-forest/40 hover:shadow-[0_12px_28px_-14px_rgba(23,61,41,0.22)]'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <p className={`text-5xl font-extrabold tracking-tight ${dark ? 'text-white' : 'text-forest'}`}>
+                      {p.range}
+                    </p>
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-bold ${
+                        dark ? 'bg-white/15 text-gold' : 'bg-burgundy/10 text-burgundy'
+                      }`}
+                    >
+                      {dark ? 'Board Year' : p.classes}
+                    </span>
+                  </div>
                   <h3 className={`mt-5 text-xl font-bold ${dark ? '!text-white' : ''}`}>{p.name}</h3>
-                  <p className={`text-sm font-semibold ${dark ? 'text-white/70' : 'text-burgundy'}`}>{p.classes}</p>
-                  <p className="mt-3 grow">{p.text}</p>
-                  <p className={`mt-5 border-t pt-4 text-sm ${dark ? 'border-white/20' : 'border-line'}`}>Mathematics · Science · English · Marathi</p>
-                  <Link to={`/courses#${p.key}`} className={`mt-5 inline-flex items-center gap-2 font-bold underline underline-offset-4 ${dark ? '' : 'text-forest'}`}>Learn More <ArrowRight size={16} aria-hidden /><span className="sr-only">about {p.name}</span></Link>
+                  {dark && <p className="mt-0.5 text-sm font-semibold text-white/75">{p.classes}</p>}
+                  <p className={`mt-3 grow text-[0.97rem] ${dark ? 'text-white/85' : 'text-ink/80'}`}>{p.text}</p>
+                  <p className={`mt-6 border-t pt-4 text-sm font-medium ${dark ? 'border-white/20 text-white/80' : 'border-line text-ink/70'}`}>
+                    Mathematics · Science · English · Marathi
+                  </p>
+                  <Link
+                    to={`/courses#${p.key}`}
+                    className={`mt-5 inline-flex items-center gap-2 font-bold underline decoration-2 underline-offset-4 transition-colors ${
+                      dark ? 'text-gold decoration-gold/40 hover:decoration-gold' : 'text-forest decoration-forest/35 hover:text-deep hover:decoration-deep'
+                    }`}
+                  >
+                    Learn More
+                    <ArrowRight size={16} className="transition-transform group-hover:translate-x-1" aria-hidden />
+                    <span className="sr-only">about {p.name}</span>
+                  </Link>
                 </article>
               );
             })}
@@ -89,11 +214,19 @@ export default function Home() {
 
       <section className="section bg-soft">
         <div className="wrap">
-          <p className="eyebrow">Why Sahyadri?</p><h2 className="h2">A Better Approach to Learning.</h2>
-          <ul className="mt-10 grid gap-x-12 md:grid-cols-2">
+          <div className="max-w-2xl">
+            <p className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />Why Sahyadri?</p>
+            <h2 className="h2">A Better Approach to Learning.</h2>
+          </div>
+          <ul className="mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
             {WHY.map(([Icon, title, text]) => (
-              <li key={title} className="flex gap-5 border-t border-[#cfcabb] py-6"><Icon size={26} strokeWidth={1.6} className="shrink-0 text-forest" aria-hidden />
-                <div><h3 className="text-lg font-bold">{title}</h3><p className="text-ink/75">{text}</p></div></li>
+              <li key={title} className="card p-6 transition-shadow duration-200 hover:shadow-[0_10px_24px_-14px_rgba(23,61,41,0.2)]">
+                <span className="inline-flex h-11 w-11 items-center justify-center rounded-md bg-forest/10 text-forest">
+                  <Icon size={22} strokeWidth={1.8} aria-hidden />
+                </span>
+                <h3 className="mt-4 text-lg font-bold text-deep">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-ink/75">{text}</p>
+              </li>
             ))}
           </ul>
         </div>
@@ -102,33 +235,67 @@ export default function Home() {
       <section className="section bg-white">
         <div className="wrap">
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <div><p className="eyebrow">Results & Achievements</p><h2 className="h2">Every Achievement Tells a Story.</h2></div>
+            <div>
+              <p className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />Results &amp; Achievements</p>
+              <h2 className="h2">Every Achievement Tells a Story.</h2>
+            </div>
             <Link className="btn-line" to="/results">View All Results</Link>
           </div>
-          {results?.length
-            ? <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-5">{results.slice(0, 8).map((r) => <ResultCard key={r._id} r={r} />)}</div>
-            : results && <p className="mt-8 border-t border-line pt-6 text-ink/70">Verified results will be published here soon.</p>}
+          {results?.length ? (
+            <div className="mt-10 grid grid-cols-2 gap-3.5 md:grid-cols-4 md:gap-5">
+              {results.slice(0, 8).map((r) => <ResultCard key={r._id} r={r} />)}
+            </div>
+          ) : (
+            results && (
+              <div className="mt-8 flex flex-col items-start gap-4 rounded-lg border border-dashed border-[#c9c3b3] bg-ivory p-7 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-4">
+                  <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-burgundy/10 text-burgundy">
+                    <Award size={22} aria-hidden />
+                  </span>
+                  <div>
+                    <h3 className="text-lg font-bold text-deep">Verified results will be published here soon.</h3>
+                    <p className="mt-1 text-sm text-ink/75">Every student name, score and photograph is verified and published only with parental consent.</p>
+                  </div>
+                </div>
+                <Link className="btn-line shrink-0" to="/contact">Ask About Results</Link>
+              </div>
+            )
+          )}
         </div>
       </section>
 
       {!!faculty?.length && (
         <section className="section">
           <div className="wrap">
-            <p className="eyebrow">Faculty</p><h2 className="h2">Learn From Dedicated Educators.</h2>
-            <div className="mt-10 grid grid-cols-2 gap-5 lg:grid-cols-4">{faculty.slice(0, 4).map((f) => <FacultyCard key={f._id} f={f} />)}</div>
-            <Link to="/faculty" className="link mt-8">Meet our faculty <ArrowRight size={16} aria-hidden /></Link>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <div>
+                <p className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />Faculty</p>
+                <h2 className="h2">Learn From Dedicated Educators.</h2>
+              </div>
+              <Link to="/faculty" className="btn-line">Meet our faculty</Link>
+            </div>
+            <div className="mt-10 grid grid-cols-2 gap-4 md:gap-5 lg:grid-cols-4">
+              {faculty.slice(0, 4).map((f) => <FacultyCard key={f._id} f={f} />)}
+            </div>
           </div>
         </section>
       )}
 
-      <section className="section bg-deep text-white">
+      <section className="surface-dark section hero-grid-bg bg-deep text-white">
         <div className="wrap">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-white/70">Teaching approach</p>
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Teaching approach</p>
           <h2 className="h2 !text-white">How learning moves forward.</h2>
-          <ol className="mt-12 grid md:grid-cols-5">
+          <ol className="mt-12 grid gap-6 md:grid-cols-5 md:gap-0">
             {STAGES.map(([t, d], i) => (
-              <li key={t} className="border-white/25 py-5 max-md:border-l max-md:pl-6 md:border-t md:pr-5">
-                <span className="text-sm font-bold text-white/60">0{i + 1}</span><h3 className="mt-1 text-xl font-bold !text-white">{t}</h3><p className="mt-2 text-sm text-white/80">{d}</p>
+              <li
+                key={t}
+                className="relative border-white/25 pl-6 max-md:border-l-2 md:border-t md:pl-0 md:pr-6 md:pt-7"
+              >
+                <span className="absolute -left-[13px] top-0 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gold text-[11px] font-extrabold text-deep md:left-0 md:-top-3">
+                  {i + 1}
+                </span>
+                <h3 className="text-xl font-bold !text-white">{t}</h3>
+                <p className="mt-2 text-sm leading-relaxed text-white/80">{d}</p>
               </li>
             ))}
           </ol>
@@ -139,12 +306,19 @@ export default function Home() {
         <section className="section bg-white">
           <div className="wrap">
             <h2 className="h2">What Parents and Students Say.</h2>
-            <div className="mt-10 grid gap-8 md:grid-cols-3">
+            <div className="mt-10 grid gap-6 md:grid-cols-3">
               {reviews.map((t) => (
-                <figure key={t._id} className="border-t-2 border-burgundy pt-5">
-                  <blockquote className="text-lg">{t.review}</blockquote>
-                  <figcaption className="mt-4 flex items-center gap-3 font-bold">{t.photo?.url && <img src={t.photo.url} alt="" loading="lazy" width={44} height={44} className="h-11 w-11 rounded-full object-cover" />}
-                    <span>{t.name}{t.standard && <span className="block text-sm font-normal">Class {t.standard}</span>}</span></figcaption>
+                <figure key={t._id} className="card border-t-4 border-t-burgundy p-6">
+                  <blockquote className="text-base leading-relaxed text-ink/90">“{t.review}”</blockquote>
+                  <figcaption className="mt-5 flex items-center gap-3 font-bold text-deep">
+                    {t.photo?.url && (
+                      <img src={t.photo.url} alt="" loading="lazy" width={44} height={44} className="h-11 w-11 rounded-full object-cover" />
+                    )}
+                    <span>
+                      {t.name}
+                      {t.standard && <span className="block text-xs font-medium text-ink/60">Class {t.standard}</span>}
+                    </span>
+                  </figcaption>
                 </figure>
               ))}
             </div>
@@ -155,11 +329,26 @@ export default function Home() {
       {gallery.length > 0 && (
         <section className="section">
           <div className="wrap">
-            <div className="flex flex-wrap items-end justify-between gap-4"><h2 className="h2">Life at Sahyadri</h2><Link className="btn-line" to="/gallery">View Gallery</Link></div>
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <h2 className="h2">Life at Sahyadri</h2>
+              <Link className="btn-line" to="/gallery">View Gallery</Link>
+            </div>
             <div className="mt-10 grid grid-cols-2 gap-3 md:grid-cols-4">
               {gallery.map((p, i) => (
-                <button key={p._id} onClick={() => box.open(i)} className={i === 0 ? 'col-span-2 row-span-2' : ''}>
-                  <img src={p.image.url} alt={p.description} loading="lazy" width={600} height={450} className="aspect-[4/3] h-full w-full object-cover" />
+                <button
+                  key={p._id}
+                  type="button"
+                  onClick={() => box.open(i)}
+                  className={`group overflow-hidden rounded-md border border-line bg-soft ${i === 0 ? 'col-span-2 row-span-2' : ''}`}
+                >
+                  <img
+                    src={p.image.url}
+                    alt={p.description}
+                    loading="lazy"
+                    width={600}
+                    height={450}
+                    className="aspect-[4/3] h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
                 </button>
               ))}
             </div>
@@ -168,16 +357,35 @@ export default function Home() {
         </section>
       )}
 
-      <section className="bg-burgundy py-16 text-white">
-        <div className="wrap flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div><h2 className="text-3xl font-bold !text-white md:text-4xl">Experience the Sahyadri Way of Learning.</h2><p className="mt-3 text-lg text-white/90">Book a demo class and experience our teaching approach.</p></div>
-          <Link to="/book-demo" className="btn shrink-0 border-white bg-white text-burgundy hover:bg-ivory">Book Your Free Demo Class</Link>
+      <section className="surface-dark relative overflow-hidden bg-burgundy py-16 text-white">
+        <div className="pointer-events-none absolute -right-12 -bottom-16 h-64 w-64 rounded-full bg-white/10 blur-3xl" aria-hidden />
+        <div className="wrap relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="max-w-xl">
+            <h2 className="text-3xl font-extrabold !text-white md:text-4xl">Experience the Sahyadri Way of Learning.</h2>
+            <p className="mt-3 text-lg text-white/90">Book a free demo class and experience our teaching approach first-hand.</p>
+          </div>
+          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+            <Link to="/book-demo" className="btn border-white bg-white text-burgundy shadow-sm hover:bg-ivory">
+              Book Free Demo Class
+            </Link>
+            {s.phones[0] && (
+              <a href={tel(s.phones[0])} className="btn border-white/45 bg-transparent text-white hover:border-white hover:bg-white/10">
+                <Phone size={16} aria-hidden />
+                Call Now
+              </a>
+            )}
+          </div>
         </div>
       </section>
 
       <section className="section bg-white">
-        <div className="wrap grid gap-10 lg:grid-cols-2">
-          <div><p className="eyebrow">Visit us</p><h2 className="h2 mb-6">Find us in Jamner.</h2><ContactDetails /><Link className="btn-green mt-8" to="/contact">Send an Enquiry</Link></div>
+        <div className="wrap grid gap-10 lg:grid-cols-2 lg:items-stretch">
+          <div>
+            <p className="eyebrow"><span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />Visit us</p>
+            <h2 className="h2 mb-6">Find us in Jamner.</h2>
+            <ContactDetails />
+            <Link className="btn-green mt-7" to="/contact">Send an Enquiry</Link>
+          </div>
           <MapFrame />
         </div>
       </section>

@@ -1,6 +1,7 @@
+import { Plus } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { PageHead, useSettings } from '../components/ui';
-import { tel, prettyPhone, useTitle } from '../lib';
+import { prettyPhone, tel, useTitle } from '../lib';
 
 export function About() {
   useTitle('About Us');
@@ -13,15 +14,34 @@ export function About() {
   ];
   return (
     <>
-      <PageHead eyebrow="About Us" title="A coaching institute in Jamner, for Classes 5th to 10th"><span lang="mr" className="text-2xl font-semibold text-navy">ज्ञानं परमं ध्येयम्</span><p className="mt-2 text-base">“Knowledge is the highest goal.”</p></PageHead>
-      <div className="wrap section grid gap-12 md:grid-cols-[1fr_1.4fr]">
-        <img src={s.logoUrl} alt={`${s.instituteName} logo`} width={420} height={413} className="mx-auto h-fit w-full max-w-sm" />
-        <p className="whitespace-pre-line text-xl">{s.introText}</p>
+      <PageHead eyebrow="About Us" title="A coaching institute in Jamner, for Classes 5th to 10th">
+        <span lang="mr" className="text-2xl font-bold text-navy">ज्ञानं परमं ध्येयम्</span>
+        <p className="mt-1 text-base text-ink/75">“Knowledge is the highest goal.”</p>
+      </PageHead>
+      <div className="wrap section grid gap-12 md:grid-cols-[1fr_1.4fr] md:items-center">
+        <div className="card mx-auto w-full max-w-sm p-6">
+          <img src={s.logoUrl} alt={`${s.instituteName} logo`} width={420} height={413} className="w-full" />
+        </div>
+        <p className="whitespace-pre-line text-lg leading-relaxed text-ink/85 md:text-xl">{s.introText}</p>
       </div>
       <section className="section bg-white">
-        <div className="wrap"><h2 className="h2">What we hold to</h2>
-          <ol className="mt-10">{values.map(([t, d], i) => <li key={t} className="grid gap-2 border-t border-line py-7 md:grid-cols-[5rem_1fr_1.6fr]"><span className="font-bold text-burgundy">0{i + 1}</span><h3 className="text-xl font-bold">{t}</h3><p>{d}</p></li>)}</ol>
-          <div className="mt-6 flex flex-wrap gap-3"><Link to="/faculty" className="btn-green">Meet our faculty</Link><Link to="/courses" className="btn-line">See courses</Link></div>
+        <div className="wrap">
+          <h2 className="h2">What we hold to</h2>
+          <ol className="mt-10 grid gap-4 md:grid-cols-2">
+            {values.map(([t, d], i) => (
+              <li key={t} className="card p-6">
+                <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-burgundy/10 text-xs font-extrabold text-burgundy">
+                  0{i + 1}
+                </span>
+                <h3 className="mt-4 text-xl font-bold text-deep">{t}</h3>
+                <p className="mt-2 leading-relaxed text-ink/80">{d}</p>
+              </li>
+            ))}
+          </ol>
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Link to="/faculty" className="btn-green">Meet our faculty</Link>
+            <Link to="/courses" className="btn-line">See courses</Link>
+          </div>
         </div>
       </section>
     </>
@@ -42,9 +62,22 @@ export function Faqs() {
   ];
   return (
     <>
-      <PageHead eyebrow="FAQs" title="Common questions">Can’t find your answer? Call {s.phones[0] && <a className="link" href={tel(s.phones[0])}>+91 {prettyPhone(s.phones[0])}</a>}.</PageHead>
+      <PageHead eyebrow="FAQs" title="Common questions">
+        Can’t find your answer? Call{' '}
+        {s.phones[0] && <a className="link" href={tel(s.phones[0])}>+91 {prettyPhone(s.phones[0])}</a>}.
+      </PageHead>
       <div className="wrap section max-w-3xl">
-        {items.map(([q, a]) => <details key={q} className="group border-b border-line"><summary className="flex cursor-pointer list-none justify-between gap-4 py-5 text-lg font-bold text-deep">{q}<span aria-hidden className="text-burgundy group-open:rotate-45">+</span></summary><p className="pb-5">{a}</p></details>)}
+        <div className="grid gap-3">
+          {items.map(([q, a]) => (
+            <details key={q} className="card group overflow-hidden">
+              <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 text-base font-bold text-deep transition-colors hover:bg-soft/60 sm:text-lg">
+                <span>{q}</span>
+                <Plus size={18} aria-hidden className="shrink-0 text-burgundy transition-transform duration-200 group-open:rotate-45" />
+              </summary>
+              <p className="border-t border-line/70 px-5 py-4 leading-relaxed text-ink/80">{a}</p>
+            </details>
+          ))}
+        </div>
         <Link to="/book-demo" className="btn-primary mt-10">Book a Free Demo Class</Link>
       </div>
     </>
@@ -58,8 +91,21 @@ function Legal({ title, sections }: { title: string; sections: [string, string][
     <>
       <PageHead eyebrow={s.instituteName} title={title} />
       <article className="wrap max-w-3xl py-12">
-        {sections.map(([h, t]) => <section key={h} className="mb-9"><h2 className="text-xl font-bold">{h}</h2><p className="mt-2">{t}</p></section>)}
-        <section><h2 className="text-xl font-bold">Contact</h2><p className="mt-2">{s.address}. Phone: {s.phones.map((p) => `+91 ${prettyPhone(p)}`).join(', ')}.</p><Link to="/contact" className="link mt-3">Contact us</Link></section>
+        <div className="card divide-y divide-line px-6 py-2 sm:px-8">
+          {sections.map(([h, t]) => (
+            <section key={h} className="py-6">
+              <h2 className="text-xl font-bold text-deep">{h}</h2>
+              <p className="mt-2 leading-relaxed text-ink/80">{t}</p>
+            </section>
+          ))}
+          <section className="py-6">
+            <h2 className="text-xl font-bold text-deep">Contact</h2>
+            <p className="mt-2 leading-relaxed text-ink/80">
+              {s.address}. Phone: {s.phones.map((p) => `+91 ${prettyPhone(p)}`).join(', ')}.
+            </p>
+            <Link to="/contact" className="link mt-3">Contact us</Link>
+          </section>
+        </div>
       </article>
     </>
   );
