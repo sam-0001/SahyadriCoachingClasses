@@ -1,0 +1,411 @@
+import crypto from 'node:crypto';
+
+const COOKIE = 'scc_admin';
+const STATUSES = ['New', 'Contacted', 'Follow-up', 'Demo Scheduled', 'Converted', 'Closed'];
+const istDate = (days = 0) =>
+  new Date(Date.now() + days * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
+
+const newId = () => crypto.randomBytes(12).toString('hex');
+
+const DEFAULT_SETTINGS = {
+  instituteName: 'Sahyadri Coaching Classes',
+  logoUrl: '/logo.webp',
+  phones: ['7709571478', '8805122627', '9511636897'],
+  whatsapp: '7709571478',
+  email: '',
+  address: 'B.O.T. Complex, opposite Supari Baug, next to the Bus Stand, Jamner, Maharashtra, India',
+  addressMr: 'बी ओ टी कॉम्प्लेक्स, सुपारी बागे समोर, बस स्टँड शेजारी, जामनेर',
+  mapQuery: 'BOT Complex, near Bus Stand, Jamner, Maharashtra',
+  hours: '',
+  facebook: '',
+  instagram: '',
+  youtube: '',
+  heroImage: '',
+  heroTitle: 'Building Strong Foundations.\nCreating Brighter Futures.',
+  heroText:
+    'Quality education for students from Class 5th to 10th, with a focus on conceptual understanding, individual attention and academic excellence.',
+  introText:
+    'Sahyadri Coaching Classes teaches students of Classes 5th to 10th in Jamner, in Marathi and Semi-English medium.\n\nOur approach starts with fundamentals. A student who understands why something works can answer a question they have not seen before. We teach concepts first, give each student individual attention, and build consistency through regular practice and review.',
+  galleryCategories: [
+    'Classrooms',
+    'Teaching Activities',
+    'Student Achievements',
+    'Celebrations',
+    'Events',
+    'Institute Activities',
+  ],
+};
+
+const COURSE_INFO = {
+  5: ['foundation', 'Building comfort with numbers, language and scientific curiosity.', 'Class 5th is where study habits form. Lessons focus on reading with understanding, confident arithmetic and asking why. Regular written practice helps students express what they know.'],
+  6: ['foundation', 'Strengthening basics before the subjects grow wider.', 'In Class 6th, ideas such as ratio, integers and early algebra appear. We connect each new idea to what the student already knows, and revisit weak areas before moving on.'],
+  7: ['foundation', 'Turning understanding into steady, independent practice.', 'Class 7th prepares students for the demands of high school. Emphasis is on step-wise problem solving, clear written answers and working independently.'],
+  8: ['excellence', 'Deeper concepts and disciplined exam habits.', 'Class 8th introduces more abstract Mathematics and Science. Students learn to organise their study, practise regularly and review their mistakes.'],
+  9: ['excellence', 'Preparing the ground for the SSC year.', 'Class 9th carries much of the foundation for Class 10th. We close gaps early, build speed and accuracy, and introduce students to longer written papers.'],
+  10: ['ssc', 'Focused preparation for the SSC board examination.', 'The SSC year calls for complete coverage, repeated revision and practice under exam conditions. Students work through chapters, take assessments and receive feedback on how to present answers.'],
+};
+
+const FACULTY_SEED = [
+  ['अमोल मुळे सर', 'M.Sc. Physics, B.Ed', '/demo/f0.webp'],
+  ['दिपक अहिरे सर', 'B.A.B.Ed / TET / TAIT', '/demo/f1.webp'],
+  ['दिनेशसिंह राजपूत सर', 'M.A.B.Ed., D.Ed / TET / TAIT / CTET', '/demo/f2.webp'],
+  ['आकाश जगताप सर', 'M.Sc. Chemistry', '/demo/f3.webp'],
+];
+
+const RESULTS_SEED = [
+  ['दिपक तायडे', 93.4], ['खुशी सोनवणे', 91.8], ['करण लामखेडे', 91.0], ['अंजली सैतवाल', 89.6],
+  ['पार्थ पाटील', 89.4], ['जागृती पाटील', 89.4], ['विवेक नाईक', 88.6], ['तृप्ती तायडे', 88.4],
+  ['तुषार लवंगे', 87.4], ['राधेय अहिरे', 87.4], ['प्राची चौधरी', 87.2], ['प्रांजल पाटील', 86.6],
+  ['दिग्विजय बोरसे', 86.6], ['हर्षल सपकाळ', 86.6], ['प्राची पाटील', 86.4], ['ध्रुव गुजर', 86.2],
+  ['मनिष महाजन', 86.2], ['यश चौधरी', 85.8], ['रोशन बिनवाडे', 85.2], ['उमाकांत माळी', 84.8],
+  ['लिना सुरळकर', 84.6], ['प्रतिक हिवाळे', 83.8], ['आदित्य जिजांग', 83.8], ['महेश चव्हाण', 83.6],
+  ['मयुर पाटील', 83.4], ['तेजस्विनी पाटील', 83.0], ['हर्षाली चव्हाण', 83.0], ['धनंजय पाटील', 82.2],
+  ['क्न राजपुरे', 82.0], ['पियुष किरोते', 82.8], ['रोशन राजपूत', 82.8], ['कल्पेश कुमावत', 82.0],
+  ['देविका माळी', 81.8], ['वैष्णवी लोखंडे', 81.6], ['रोहित पाटील', 81.0], ['किर्ती महाजन', 81.4],
+  ['यश पाटील', 80.0], ['कल्पना इटकर', 86.0], ['हर्षल पाटील', 82.8], ['दुर्गेश बारी', 82.8],
+];
+
+// In-memory demo store (resets on serverless cold start; connect MongoDB Atlas for persistence).
+const store = {
+  settings: { ...DEFAULT_SETTINGS },
+  courses: Object.entries(COURSE_INFO).map(([n, [programme, summary, description]], idx) => ({
+    _id: `course-${n}`,
+    title: `Class ${n}th`,
+    slug: `class-${n}`,
+    standard: Number(n),
+    programme,
+    summary,
+    description,
+    subjects: ['Mathematics', 'Science', 'English', 'Marathi'],
+    mediums: ['Marathi', 'Semi-English'],
+    fees: '',
+    batchTimings: '',
+    duration: '',
+    visible: true,
+    order: idx,
+  })),
+  faculty: FACULTY_SEED.map(([name, qualification, url], i) => ({
+    _id: `faculty-${i}`,
+    name,
+    qualification,
+    specialization: '',
+    experience: '',
+    photo: { url, publicId: '' },
+    visible: true,
+    order: i,
+  })),
+  results: RESULTS_SEED.map(([name, percentage], i) => ({
+    _id: `result-${i}`,
+    name,
+    percentage,
+    standard: 10,
+    year: '',
+    marks: '',
+    photo: { url: '', publicId: '' },
+    consent: false,
+    published: false,
+    adminNote: 'Imported from poster. Check spelling and percentage against the marksheet.',
+  })),
+  gallery: [],
+  testimonials: [],
+  enquiries: [],
+  dedupe: new Set(),
+};
+
+const json = (res, status, data) => {
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(data));
+};
+
+const readBody = async (req) => {
+  if (req.body && typeof req.body === 'object') return req.body;
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { return {}; }
+  }
+  const chunks = [];
+  for await (const c of req) chunks.push(c);
+  if (!chunks.length) return {};
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return {}; }
+};
+
+const parseCookies = (header = '') =>
+  Object.fromEntries(
+    header.split(';').map((p) => {
+      const i = p.indexOf('=');
+      return i > 0 ? [p.slice(0, i).trim(), decodeURIComponent(p.slice(i + 1).trim())] : ['', ''];
+    }).filter(([k]) => k),
+  );
+
+const secret = () => process.env.JWT_SECRET || '';
+const signToken = (email) => {
+  const payload = Buffer.from(JSON.stringify({ email, exp: Date.now() + 8 * 3600 * 1000 })).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+};
+
+const safeEq = (a, b) => {
+  const ba = Buffer.from(String(a));
+  const bb = Buffer.from(String(b));
+  return ba.length === bb.length && crypto.timingSafeEqual(ba, bb);
+};
+
+const verifyToken = (token) => {
+  if (!token || !secret()) return null;
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, sig] = parts;
+  const expected = crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
+  if (!safeEq(sig, expected)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!data?.email || data.exp < Date.now()) return null;
+    return data;
+  } catch {
+    return null;
+  }
+};
+
+const cleanMobile = (v) => String(v ?? '').replace(/[\s-]/g, '').replace(/^(\+91|91(?=\d{10}$)|0)/, '');
+
+const validateEnquiry = (type, b) => {
+  const fields = {};
+  const need = (k, label, max = 80) => {
+    const v = String(b?.[k] ?? '').trim();
+    if (v.length < 2) fields[k] = `${label} is required`;
+    else if (v.length > max) fields[k] = `${label} is too long`;
+    return v;
+  };
+  const mobile = cleanMobile(b?.mobile);
+  if (!/^[6-9]\d{9}$/.test(mobile)) fields.mobile = 'Enter a valid 10-digit Indian mobile number';
+
+  if (type === 'contact') {
+    const name = need('name', 'Name');
+    const message = need('message', 'Message', 1000);
+    return { fields, data: { name, mobile, message } };
+  }
+  const studentName = need('studentName', 'Student name');
+  const parentName = need('parentName', 'Parent/guardian name');
+  const standard = Number(b?.standard);
+  if (!Number.isInteger(standard) || standard < 5 || standard > 10) fields.standard = 'Select a standard';
+  const medium = String(b?.medium ?? '');
+  if (!['Marathi', 'Semi-English'].includes(medium)) fields.medium = 'Select a medium';
+  const subject = String(b?.subject ?? '');
+  if (!['Mathematics', 'Science', 'English', 'Marathi', 'All Subjects'].includes(subject)) fields.subject = 'Select a subject';
+  const demoDate = String(b?.demoDate ?? '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(demoDate) || Number.isNaN(Date.parse(demoDate)) || demoDate < istDate() || demoDate > istDate(60)) {
+    fields.demoDate = 'Choose a date from today to 60 days ahead';
+  }
+  const message = String(b?.message ?? '').trim().slice(0, 1000);
+  return { fields, data: { studentName, parentName, mobile, standard, medium, subject, demoDate, message } };
+};
+
+export default async function handler(req, res) {
+  const url = new URL(req.url || '/', 'http://localhost');
+  const rewritten = url.searchParams.get('__path');
+  const rawPath = rewritten !== null ? `/api/${rewritten}` : url.pathname;
+  const pathname = rawPath.replace(/\/+$/, '') || '/';
+  const method = (req.method || 'GET').toUpperCase();
+
+  // Public API
+  if (method === 'GET' && pathname === '/api/settings') return json(res, 200, store.settings);
+  if (method === 'GET' && pathname === '/api/courses') {
+    return json(res, 200, [...store.courses].filter((c) => c.visible).sort((a, b) => a.standard - b.standard || a.order - b.order));
+  }
+  if (method === 'GET' && pathname === '/api/results') {
+    return json(
+      res,
+      200,
+      store.results
+        .filter((r) => r.published && r.consent)
+        .sort((a, b) => String(b.year).localeCompare(String(a.year)) || b.percentage - a.percentage)
+        .map(({ _id, name, standard, year, marks, percentage, photo }) => ({ _id, name, standard, year, marks, percentage, photo })),
+    );
+  }
+  if (method === 'GET' && pathname === '/api/faculty') {
+    return json(
+      res,
+      200,
+      [...store.faculty]
+        .filter((f) => f.visible)
+        .sort((a, b) => a.order - b.order)
+        .map(({ _id, name, qualification, specialization, experience, photo }) => ({ _id, name, qualification, specialization, experience, photo })),
+    );
+  }
+  if (method === 'GET' && pathname === '/api/gallery') {
+    return json(res, 200, store.gallery.filter((g) => g.visible).map(({ _id, description, category, image }) => ({ _id, description, category, image })));
+  }
+  if (method === 'GET' && pathname === '/api/testimonials') {
+    return json(res, 200, store.testimonials.filter((t) => t.approved && t.published).map(({ _id, name, review, standard, photo }) => ({ _id, name, review, standard, photo })));
+  }
+
+  if (method === 'POST' && (pathname === '/api/enquiries/demo' || pathname === '/api/enquiries/contact')) {
+    const body = await readBody(req);
+    if (body?.website) return json(res, 400, { error: 'Submission rejected.' });
+    const type = pathname.endsWith('/demo') ? 'demo' : 'contact';
+    const { fields, data } = validateEnquiry(type, body);
+    if (Object.keys(fields).length) {
+      return json(res, 400, { error: Object.values(fields)[0], fields });
+    }
+    const who = String(data.studentName ?? data.name).toLowerCase();
+    const key = crypto.createHash('sha256').update([type, data.mobile, who, istDate()].join('|')).digest('hex');
+    if (store.dedupe.has(key)) {
+      return json(res, 409, { error: 'We have already received this enquiry today. We will contact you soon.' });
+    }
+    store.dedupe.add(key);
+    const enquiryId = `SCC-${istDate().replaceAll('-', '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+    store.enquiries.unshift({
+      _id: newId(),
+      enquiryId,
+      type,
+      ...data,
+      status: 'New',
+      notes: [],
+      createdAt: new Date().toISOString(),
+    });
+    return json(res, 201, { enquiryId });
+  }
+
+  // Admin API
+  if (pathname.startsWith('/api/admin')) {
+    res.setHeader('Cache-Control', 'no-store');
+    if (method !== 'GET' && req.headers['x-requested-with'] !== 'scc') {
+      return json(res, 403, { error: 'Forbidden' });
+    }
+
+    if (method === 'POST' && pathname === '/api/admin/login') {
+      const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+      const adminPass = process.env.ADMIN_PASSWORD || '';
+      if (!adminEmail || !adminPass || !secret()) {
+        return json(res, 503, { error: 'Admin login is not configured on this deployment.' });
+      }
+      const body = await readBody(req);
+      const email = String(body?.email ?? '').trim().toLowerCase();
+      const password = String(body?.password ?? '');
+      if (!safeEq(email, adminEmail) || !safeEq(password, adminPass)) {
+        return json(res, 401, { error: 'Incorrect email or password.' });
+      }
+      const token = signToken(adminEmail);
+      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Secure; Path=/api/admin; Max-Age=28800`);
+      return json(res, 200, { email: adminEmail });
+    }
+
+    const cookies = parseCookies(req.headers.cookie);
+    const session = verifyToken(cookies[COOKIE]);
+    if (!session) return json(res, 401, { error: 'Please sign in.' });
+
+    if (method === 'GET' && pathname === '/api/admin/me') return json(res, 200, { email: session.email });
+    if (method === 'POST' && pathname === '/api/admin/logout') {
+      res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Secure; Path=/api/admin; Max-Age=0`);
+      return json(res, 200, { ok: true });
+    }
+
+    if (method === 'GET' && pathname === '/api/admin/overview') {
+      return json(res, 200, {
+        total: store.enquiries.length,
+        fresh: store.enquiries.filter((e) => e.status === 'New').length,
+        followUps: store.enquiries.filter((e) => e.status === 'Follow-up').length,
+        courses: store.courses.length,
+        published: store.results.filter((r) => r.published).length,
+        faculty: store.faculty.length,
+        recent: store.enquiries.slice(0, 5),
+      });
+    }
+
+    if (method === 'POST' && pathname === '/api/admin/upload') {
+      return json(res, 501, { error: 'Image uploads require Cloudinary or Vercel Blob storage (not enabled in demo mode).' });
+    }
+
+    if (method === 'PUT' && pathname === '/api/admin/settings') {
+      const body = await readBody(req);
+      store.settings = { ...store.settings, ...body };
+      return json(res, 200, store.settings);
+    }
+
+    if (method === 'GET' && pathname === '/api/admin/enquiries') {
+      const search = (url.searchParams.get('search') || '').trim().toLowerCase();
+      const standard = Number(url.searchParams.get('standard') || 0);
+      const status = url.searchParams.get('status') || '';
+      const from = url.searchParams.get('from') || '';
+      const to = url.searchParams.get('to') || '';
+      const page = Math.max(1, Number(url.searchParams.get('page') || 1));
+      const filtered = store.enquiries.filter((e) => {
+        if (standard && e.standard !== standard) return false;
+        if (status && e.status !== status) return false;
+        if (from && e.createdAt < `${from}T00:00:00+05:30`) return false;
+        if (to && e.createdAt > `${to}T23:59:59.999+05:30`) return false;
+        if (search) {
+          const hay = [e.enquiryId, e.studentName, e.parentName, e.name, e.mobile].filter(Boolean).join(' ').toLowerCase();
+          if (!hay.includes(search)) return false;
+        }
+        return true;
+      });
+      const pages = Math.max(1, Math.ceil(filtered.length / 20));
+      return json(res, 200, { items: filtered.slice((page - 1) * 20, page * 20), total: filtered.length, pages });
+    }
+
+    const enquiryMatch = pathname.match(/^\/api\/admin\/enquiries\/([^/]+)$/);
+    if (enquiryMatch) {
+      const idx = store.enquiries.findIndex((e) => e._id === enquiryMatch[1]);
+      if (idx === -1) return json(res, 404, { error: 'Enquiry not found' });
+      if (method === 'PATCH') {
+        const b = await readBody(req);
+        if (b?.status && STATUSES.includes(b.status)) store.enquiries[idx].status = b.status;
+        if (typeof b?.note === 'string' && b.note.trim()) {
+          store.enquiries[idx].notes.push({ _id: newId(), text: b.note.trim(), by: session.email, at: new Date().toISOString() });
+        }
+        return json(res, 200, store.enquiries[idx]);
+      }
+      if (method === 'DELETE') {
+        store.enquiries.splice(idx, 1);
+        return json(res, 200, { ok: true });
+      }
+    }
+
+    if (method === 'POST' && pathname === '/api/admin/results-bulk') {
+      const b = await readBody(req);
+      const ids = new Set(Array.isArray(b?.ids) ? b.ids : []);
+      if (b?.action === 'publish') {
+        if (!b?.consent) return json(res, 400, { error: 'Confirm parental consent before publishing.' });
+        for (const r of store.results) {
+          if (ids.has(r._id)) {
+            r.published = true;
+            r.consent = true;
+            if (b.year) r.year = String(b.year);
+          }
+        }
+      } else if (b?.action === 'unpublish') {
+        for (const r of store.results) if (ids.has(r._id)) r.published = false;
+      }
+      return json(res, 200, { ok: true });
+    }
+
+    const resMatch = pathname.match(/^\/api\/admin\/(courses|results|faculty|gallery|testimonials)(?:\/([^/]+))?$/);
+    if (resMatch) {
+      const [, kind, id] = resMatch;
+      const list = store[kind];
+      if (!id && method === 'GET') return json(res, 200, list);
+      if (!id && method === 'POST') {
+        const body = await readBody(req);
+        const doc = { _id: newId(), ...body };
+        list.unshift(doc);
+        return json(res, 201, doc);
+      }
+      if (id) {
+        const idx = list.findIndex((x) => x._id === id);
+        if (idx === -1) return json(res, 404, { error: 'Not found' });
+        if (method === 'PUT') {
+          const body = await readBody(req);
+          list[idx] = { ...list[idx], ...body, _id: id };
+          return json(res, 200, list[idx]);
+        }
+        if (method === 'DELETE') {
+          list.splice(idx, 1);
+          return json(res, 200, { ok: true });
+        }
+      }
+    }
+  }
+
+  return json(res, 404, { error: 'Not found' });
+}
