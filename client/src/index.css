@@ -1,0 +1,47 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-forest: #285B38;
+  --color-deep: #173D29;
+  --color-ivory: #F8F5ED;
+  --color-burgundy: #A51F24;
+  --color-navy: #202C50;
+  --color-soft: #F1F1ED;
+  --color-ink: #242424;
+  --color-line: #DCD8CC;
+  --font-sans: 'Manrope Variable', 'Noto Sans Devanagari Variable', system-ui, sans-serif;
+}
+
+@layer base {
+  html { scroll-behavior: smooth; }
+  body { @apply bg-ivory text-ink font-sans antialiased leading-relaxed; }
+  h1, h2, h3 { @apply tracking-tight text-deep; text-wrap: balance; }
+  :lang(mr) { line-height: 1.7; letter-spacing: 0; }
+  :focus-visible { outline: 3px solid var(--color-navy); outline-offset: 2px; }
+  button { cursor: pointer; }
+}
+
+@utility btn {
+  @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-sm border px-6 py-3 text-center text-sm font-bold transition-colors disabled:opacity-60;
+}
+
+@layer components {
+  .wrap { @apply mx-auto w-full max-w-6xl px-5 sm:px-8; }
+  .section { @apply py-16 md:py-24; }
+  .eyebrow { @apply text-xs font-bold uppercase tracking-[0.18em] text-burgundy; }
+  .h2 { @apply mt-3 text-3xl font-bold leading-tight md:text-[2.6rem]; }
+  .btn-primary { @apply btn border-burgundy bg-burgundy text-white hover:bg-[#86181c]; }
+  .btn-green { @apply btn border-forest bg-forest text-white hover:bg-deep; }
+  .btn-line { @apply btn border-deep/30 text-deep hover:border-deep hover:bg-white; }
+  .link { @apply inline-flex items-center gap-1.5 font-bold text-forest underline decoration-forest/30 underline-offset-4 hover:decoration-forest; }
+  .field { @apply mt-1.5 block w-full rounded-sm border border-[#bdb8a9] bg-white px-3.5 py-3 text-base aria-[invalid=true]:border-burgundy; }
+  .label { @apply block text-sm font-bold text-deep; }
+}
+
+.reveal { animation: reveal .7s ease both; }
+@keyframes reveal { from { opacity: 0; transform: translateY(10px); } }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

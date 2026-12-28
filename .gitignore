@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.env
+server/uploads/
+# student photographs: keep out of public repositories
+server/seed-assets/results/
