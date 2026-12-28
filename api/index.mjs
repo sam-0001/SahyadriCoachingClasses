@@ -1,7 +1,12 @@
 import crypto from 'node:crypto';
+import { del, get, put } from '@vercel/blob';
 
 const COOKIE = 'scc_admin';
 const STATUSES = ['New', 'Contacted', 'Follow-up', 'Demo Scheduled', 'Converted', 'Closed'];
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const MIME_EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/avif': 'avif' };
+
 const istDate = (days = 0) =>
   new Date(Date.now() + days * 864e5).toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
 
@@ -65,9 +70,8 @@ const RESULTS_SEED = [
   ['यश पाटील', 80.0], ['कल्पना इटकर', 86.0], ['हर्षल पाटील', 82.8], ['दुर्गेश बारी', 82.8],
 ];
 
-// In-memory demo store (resets on serverless cold start; connect MongoDB Atlas for persistence).
-const store = {
-  settings: { ...DEFAULT_SETTINGS },
+const createSeedState = () => ({
+  settings: { ...DEFAULT_SETTINGS, phones: [...DEFAULT_SETTINGS.phones], galleryCategories: [...DEFAULT_SETTINGS.galleryCategories] },
   courses: Object.entries(COURSE_INFO).map(([n, [programme, summary, description]], idx) => ({
     _id: `course-${n}`,
     title: `Class ${n}th`,
@@ -104,12 +108,65 @@ const store = {
     photo: { url: '', publicId: '' },
     consent: false,
     published: false,
-    adminNote: 'Imported from poster. Check spelling and percentage against the marksheet.',
+    adminNote: 'Demo record. Click Edit to upload a photograph (max 3 MB).',
   })),
   gallery: [],
   testimonials: [],
   enquiries: [],
-  dedupe: new Set(),
+  dedupe: [],
+});
+
+const secret = () => process.env.JWT_SECRET || '';
+const hasBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const statePath = () => {
+  const key = crypto.createHmac('sha256', secret() || 'demo').update('sahyadri-demo-state-v1').digest('hex').slice(0, 24);
+  return `state/${key}.json`;
+};
+
+let memStore = createSeedState();
+
+const loadState = async () => {
+  if (!hasBlob()) return memStore;
+  const result = await get(statePath(), { access: 'public', useCache: false });
+  if (!result || result.statusCode !== 200) {
+    const fresh = createSeedState();
+    await saveState(fresh);
+    return fresh;
+  }
+  const text = await new Response(result.stream).text();
+  try {
+    const parsed = JSON.parse(text);
+    const base = createSeedState();
+    return {
+      settings: { ...base.settings, ...(parsed.settings || {}) },
+      courses: Array.isArray(parsed.courses) ? parsed.courses : base.courses,
+      faculty: Array.isArray(parsed.faculty) ? parsed.faculty : base.faculty,
+      results: Array.isArray(parsed.results) ? parsed.results : base.results,
+      gallery: Array.isArray(parsed.gallery) ? parsed.gallery : [],
+      testimonials: Array.isArray(parsed.testimonials) ? parsed.testimonials : [],
+      enquiries: Array.isArray(parsed.enquiries) ? parsed.enquiries : [],
+      dedupe: Array.isArray(parsed.dedupe) ? parsed.dedupe : [],
+    };
+  } catch {
+    return createSeedState();
+  }
+};
+
+const saveState = async (state) => {
+  memStore = state;
+  if (!hasBlob()) return;
+  await put(statePath(), JSON.stringify(state), {
+    access: 'public',
+    contentType: 'application/json',
+    addRandomSuffix: false,
+    allowOverwrite: true,
+    cacheControlMaxAge: 0,
+  });
+};
+
+const removeBlobUrl = async (url) => {
+  if (!hasBlob() || !url || !String(url).includes('.blob.vercel-storage.com/')) return;
+  try { await del(url); } catch { /* already deleted */ }
 };
 
 const json = (res, status, data) => {
@@ -117,9 +174,6 @@ const json = (res, status, data) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.end(JSON.stringify(data));
 };
-
-const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
-const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 
 const detectImageMime = (buf) => {
   if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
@@ -191,7 +245,6 @@ const parseCookies = (header = '') =>
     }).filter(([k]) => k),
   );
 
-const secret = () => process.env.JWT_SECRET || '';
 const signToken = (email) => {
   const payload = Buffer.from(JSON.stringify({ email, exp: Date.now() + 8 * 3600 * 1000 })).toString('base64url');
   const sig = crypto.createHmac('sha256', secret()).update(payload).digest('base64url');
@@ -255,214 +308,256 @@ const validateEnquiry = (type, b) => {
 };
 
 export default async function handler(req, res) {
-  const url = new URL(req.url || '/', 'http://localhost');
-  const rewritten = url.searchParams.get('__path');
-  const rawPath = rewritten !== null ? `/api/${rewritten}` : url.pathname;
-  const pathname = rawPath.replace(/\/+$/, '') || '/';
-  const method = (req.method || 'GET').toUpperCase();
+  try {
+    const url = new URL(req.url || '/', 'http://localhost');
+    const rewritten = url.searchParams.get('__path');
+    const rawPath = rewritten !== null ? `/api/${rewritten}` : url.pathname;
+    const pathname = rawPath.replace(/\/+$/, '') || '/';
+    const method = (req.method || 'GET').toUpperCase();
 
-  // Public API
-  if (method === 'GET' && pathname === '/api/settings') return json(res, 200, store.settings);
-  if (method === 'GET' && pathname === '/api/courses') {
-    return json(res, 200, [...store.courses].filter((c) => c.visible).sort((a, b) => a.standard - b.standard || a.order - b.order));
-  }
-  if (method === 'GET' && pathname === '/api/results') {
-    return json(
-      res,
-      200,
-      store.results
-        .filter((r) => r.published && r.consent)
-        .sort((a, b) => String(b.year).localeCompare(String(a.year)) || b.percentage - a.percentage)
-        .map(({ _id, name, standard, year, marks, percentage, photo }) => ({ _id, name, standard, year, marks, percentage, photo })),
-    );
-  }
-  if (method === 'GET' && pathname === '/api/faculty') {
-    return json(
-      res,
-      200,
-      [...store.faculty]
-        .filter((f) => f.visible)
-        .sort((a, b) => a.order - b.order)
-        .map(({ _id, name, qualification, specialization, experience, photo }) => ({ _id, name, qualification, specialization, experience, photo })),
-    );
-  }
-  if (method === 'GET' && pathname === '/api/gallery') {
-    return json(res, 200, store.gallery.filter((g) => g.visible).map(({ _id, description, category, image }) => ({ _id, description, category, image })));
-  }
-  if (method === 'GET' && pathname === '/api/testimonials') {
-    return json(res, 200, store.testimonials.filter((t) => t.approved && t.published).map(({ _id, name, review, standard, photo }) => ({ _id, name, review, standard, photo })));
-  }
-
-  if (method === 'POST' && (pathname === '/api/enquiries/demo' || pathname === '/api/enquiries/contact')) {
-    const body = await readBody(req);
-    if (body?.website) return json(res, 400, { error: 'Submission rejected.' });
-    const type = pathname.endsWith('/demo') ? 'demo' : 'contact';
-    const { fields, data } = validateEnquiry(type, body);
-    if (Object.keys(fields).length) {
-      return json(res, 400, { error: Object.values(fields)[0], fields });
-    }
-    const who = String(data.studentName ?? data.name).toLowerCase();
-    const key = crypto.createHash('sha256').update([type, data.mobile, who, istDate()].join('|')).digest('hex');
-    if (store.dedupe.has(key)) {
-      return json(res, 409, { error: 'We have already received this enquiry today. We will contact you soon.' });
-    }
-    store.dedupe.add(key);
-    const enquiryId = `SCC-${istDate().replaceAll('-', '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
-    store.enquiries.unshift({
-      _id: newId(),
-      enquiryId,
-      type,
-      ...data,
-      status: 'New',
-      notes: [],
-      createdAt: new Date().toISOString(),
-    });
-    return json(res, 201, { enquiryId });
-  }
-
-  // Admin API
-  if (pathname.startsWith('/api/admin')) {
+    // Prevent stale browser/edge caching for dynamic API data
     res.setHeader('Cache-Control', 'no-store');
-    if (method !== 'GET' && req.headers['x-requested-with'] !== 'scc') {
-      return json(res, 403, { error: 'Forbidden' });
-    }
 
-    if (method === 'POST' && pathname === '/api/admin/login') {
-      const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-      const adminPass = process.env.ADMIN_PASSWORD || '';
-      if (!adminEmail || !adminPass || !secret()) {
-        return json(res, 503, { error: 'Admin login is not configured on this deployment.' });
-      }
-      const body = await readBody(req);
-      const email = String(body?.email ?? '').trim().toLowerCase();
-      const password = String(body?.password ?? '');
-      if (!safeEq(email, adminEmail) || !safeEq(password, adminPass)) {
-        return json(res, 401, { error: 'Incorrect email or password.' });
-      }
-      const token = signToken(adminEmail);
-      res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Secure; Path=/api/admin; Max-Age=28800`);
-      return json(res, 200, { email: adminEmail });
-    }
-
-    const cookies = parseCookies(req.headers.cookie);
-    const session = verifyToken(cookies[COOKIE]);
-    if (!session) return json(res, 401, { error: 'Please sign in.' });
-
-    if (method === 'GET' && pathname === '/api/admin/me') return json(res, 200, { email: session.email });
-    if (method === 'POST' && pathname === '/api/admin/logout') {
-      res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Secure; Path=/api/admin; Max-Age=0`);
-      return json(res, 200, { ok: true });
-    }
-
-    if (method === 'GET' && pathname === '/api/admin/overview') {
-      return json(res, 200, {
-        total: store.enquiries.length,
-        fresh: store.enquiries.filter((e) => e.status === 'New').length,
-        followUps: store.enquiries.filter((e) => e.status === 'Follow-up').length,
-        courses: store.courses.length,
-        published: store.results.filter((r) => r.published).length,
-        faculty: store.faculty.length,
-        recent: store.enquiries.slice(0, 5),
-      });
-    }
-
-    if (method === 'POST' && pathname === '/api/admin/upload') {
-      const parsed = await parseMultipartImage(req);
-      if (parsed.error) return json(res, 400, { error: parsed.error });
-      const dataUrl = `data:${parsed.mime};base64,${parsed.buf.toString('base64')}`;
-      return json(res, 201, { url: dataUrl, publicId: `demo-${newId()}` });
-    }
-
-    if (method === 'PUT' && pathname === '/api/admin/settings') {
-      const body = await readBody(req);
-      store.settings = { ...store.settings, ...body };
+    // Public API
+    if (method === 'GET' && pathname === '/api/settings') {
+      const store = await loadState();
       return json(res, 200, store.settings);
     }
-
-    if (method === 'GET' && pathname === '/api/admin/enquiries') {
-      const search = (url.searchParams.get('search') || '').trim().toLowerCase();
-      const standard = Number(url.searchParams.get('standard') || 0);
-      const status = url.searchParams.get('status') || '';
-      const from = url.searchParams.get('from') || '';
-      const to = url.searchParams.get('to') || '';
-      const page = Math.max(1, Number(url.searchParams.get('page') || 1));
-      const filtered = store.enquiries.filter((e) => {
-        if (standard && e.standard !== standard) return false;
-        if (status && e.status !== status) return false;
-        if (from && e.createdAt < `${from}T00:00:00+05:30`) return false;
-        if (to && e.createdAt > `${to}T23:59:59.999+05:30`) return false;
-        if (search) {
-          const hay = [e.enquiryId, e.studentName, e.parentName, e.name, e.mobile].filter(Boolean).join(' ').toLowerCase();
-          if (!hay.includes(search)) return false;
-        }
-        return true;
-      });
-      const pages = Math.max(1, Math.ceil(filtered.length / 20));
-      return json(res, 200, { items: filtered.slice((page - 1) * 20, page * 20), total: filtered.length, pages });
+    if (method === 'GET' && pathname === '/api/courses') {
+      const store = await loadState();
+      return json(res, 200, [...store.courses].filter((c) => c.visible).sort((a, b) => a.standard - b.standard || a.order - b.order));
+    }
+    if (method === 'GET' && pathname === '/api/results') {
+      const store = await loadState();
+      return json(
+        res,
+        200,
+        store.results
+          .filter((r) => r.published && r.consent)
+          .sort((a, b) => String(b.year).localeCompare(String(a.year)) || b.percentage - a.percentage)
+          .map(({ _id, name, standard, year, marks, percentage, photo }) => ({ _id, name, standard, year, marks, percentage, photo })),
+      );
+    }
+    if (method === 'GET' && pathname === '/api/faculty') {
+      const store = await loadState();
+      return json(
+        res,
+        200,
+        [...store.faculty]
+          .filter((f) => f.visible)
+          .sort((a, b) => a.order - b.order)
+          .map(({ _id, name, qualification, specialization, experience, photo }) => ({ _id, name, qualification, specialization, experience, photo })),
+      );
+    }
+    if (method === 'GET' && pathname === '/api/gallery') {
+      const store = await loadState();
+      return json(res, 200, store.gallery.filter((g) => g.visible).map(({ _id, description, category, image }) => ({ _id, description, category, image })));
+    }
+    if (method === 'GET' && pathname === '/api/testimonials') {
+      const store = await loadState();
+      return json(res, 200, store.testimonials.filter((t) => t.approved && t.published).map(({ _id, name, review, standard, photo }) => ({ _id, name, review, standard, photo })));
     }
 
-    const enquiryMatch = pathname.match(/^\/api\/admin\/enquiries\/([^/]+)$/);
-    if (enquiryMatch) {
-      const idx = store.enquiries.findIndex((e) => e._id === enquiryMatch[1]);
-      if (idx === -1) return json(res, 404, { error: 'Enquiry not found' });
-      if (method === 'PATCH') {
-        const b = await readBody(req);
-        if (b?.status && STATUSES.includes(b.status)) store.enquiries[idx].status = b.status;
-        if (typeof b?.note === 'string' && b.note.trim()) {
-          store.enquiries[idx].notes.push({ _id: newId(), text: b.note.trim(), by: session.email, at: new Date().toISOString() });
-        }
-        return json(res, 200, store.enquiries[idx]);
+    if (method === 'POST' && (pathname === '/api/enquiries/demo' || pathname === '/api/enquiries/contact')) {
+      const body = await readBody(req);
+      if (body?.website) return json(res, 400, { error: 'Submission rejected.' });
+      const type = pathname.endsWith('/demo') ? 'demo' : 'contact';
+      const { fields, data } = validateEnquiry(type, body);
+      if (Object.keys(fields).length) {
+        return json(res, 400, { error: Object.values(fields)[0], fields });
       }
-      if (method === 'DELETE') {
-        store.enquiries.splice(idx, 1);
+      const store = await loadState();
+      const who = String(data.studentName ?? data.name).toLowerCase();
+      const key = crypto.createHash('sha256').update([type, data.mobile, who, istDate()].join('|')).digest('hex');
+      if (store.dedupe.includes(key)) {
+        return json(res, 409, { error: 'We have already received this enquiry today. We will contact you soon.' });
+      }
+      store.dedupe = [key, ...store.dedupe].slice(0, 500);
+      const enquiryId = `SCC-${istDate().replaceAll('-', '')}-${crypto.randomBytes(3).toString('hex').toUpperCase()}`;
+      store.enquiries.unshift({
+        _id: newId(),
+        enquiryId,
+        type,
+        ...data,
+        status: 'New',
+        notes: [],
+        createdAt: new Date().toISOString(),
+      });
+      await saveState(store);
+      return json(res, 201, { enquiryId });
+    }
+
+    // Admin API
+    if (pathname.startsWith('/api/admin')) {
+      if (method !== 'GET' && req.headers['x-requested-with'] !== 'scc') {
+        return json(res, 403, { error: 'Forbidden' });
+      }
+
+      if (method === 'POST' && pathname === '/api/admin/login') {
+        const adminEmail = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+        const adminPass = process.env.ADMIN_PASSWORD || '';
+        if (!adminEmail || !adminPass || !secret()) {
+          return json(res, 503, { error: 'Admin login is not configured on this deployment.' });
+        }
+        const body = await readBody(req);
+        const email = String(body?.email ?? '').trim().toLowerCase();
+        const password = String(body?.password ?? '');
+        if (!safeEq(email, adminEmail) || !safeEq(password, adminPass)) {
+          return json(res, 401, { error: 'Incorrect email or password.' });
+        }
+        const token = signToken(adminEmail);
+        res.setHeader('Set-Cookie', `${COOKIE}=${encodeURIComponent(token)}; HttpOnly; SameSite=Strict; Secure; Path=/api/admin; Max-Age=28800`);
+        return json(res, 200, { email: adminEmail });
+      }
+
+      const cookies = parseCookies(req.headers.cookie);
+      const session = verifyToken(cookies[COOKIE]);
+      if (!session) return json(res, 401, { error: 'Please sign in.' });
+
+      if (method === 'GET' && pathname === '/api/admin/me') return json(res, 200, { email: session.email });
+      if (method === 'POST' && pathname === '/api/admin/logout') {
+        res.setHeader('Set-Cookie', `${COOKIE}=; HttpOnly; SameSite=Strict; Secure; Path=/api/admin; Max-Age=0`);
         return json(res, 200, { ok: true });
       }
-    }
 
-    if (method === 'POST' && pathname === '/api/admin/results-bulk') {
-      const b = await readBody(req);
-      const ids = new Set(Array.isArray(b?.ids) ? b.ids : []);
-      if (b?.action === 'publish') {
-        if (!b?.consent) return json(res, 400, { error: 'Confirm parental consent before publishing.' });
-        for (const r of store.results) {
-          if (ids.has(r._id)) {
-            r.published = true;
-            r.consent = true;
-            if (b.year) r.year = String(b.year);
-          }
+      if (method === 'POST' && pathname === '/api/admin/upload') {
+        const parsed = await parseMultipartImage(req);
+        if (parsed.error) return json(res, 400, { error: parsed.error });
+        if (hasBlob()) {
+          const ext = MIME_EXT[parsed.mime] || 'webp';
+          const blob = await put(`uploads/${newId()}.${ext}`, parsed.buf, {
+            access: 'public',
+            contentType: parsed.mime,
+            addRandomSuffix: false,
+            cacheControlMaxAge: 31536000,
+          });
+          return json(res, 201, { url: blob.url, publicId: blob.url });
         }
-      } else if (b?.action === 'unpublish') {
-        for (const r of store.results) if (ids.has(r._id)) r.published = false;
+        const dataUrl = `data:${parsed.mime};base64,${parsed.buf.toString('base64')}`;
+        return json(res, 201, { url: dataUrl, publicId: `demo-${newId()}` });
       }
-      return json(res, 200, { ok: true });
-    }
 
-    const resMatch = pathname.match(/^\/api\/admin\/(courses|results|faculty|gallery|testimonials)(?:\/([^/]+))?$/);
-    if (resMatch) {
-      const [, kind, id] = resMatch;
-      const list = store[kind];
-      if (!id && method === 'GET') return json(res, 200, list);
-      if (!id && method === 'POST') {
-        const body = await readBody(req);
-        const doc = { _id: newId(), ...body };
-        list.unshift(doc);
-        return json(res, 201, doc);
+      const store = await loadState();
+
+      if (method === 'GET' && pathname === '/api/admin/overview') {
+        return json(res, 200, {
+          total: store.enquiries.length,
+          fresh: store.enquiries.filter((e) => e.status === 'New').length,
+          followUps: store.enquiries.filter((e) => e.status === 'Follow-up').length,
+          courses: store.courses.length,
+          published: store.results.filter((r) => r.published).length,
+          faculty: store.faculty.length,
+          recent: store.enquiries.slice(0, 5),
+        });
       }
-      if (id) {
-        const idx = list.findIndex((x) => x._id === id);
-        if (idx === -1) return json(res, 404, { error: 'Not found' });
-        if (method === 'PUT') {
-          const body = await readBody(req);
-          list[idx] = { ...list[idx], ...body, _id: id };
-          return json(res, 200, list[idx]);
+
+      if (method === 'PUT' && pathname === '/api/admin/settings') {
+        const body = await readBody(req);
+        store.settings = { ...store.settings, ...body };
+        await saveState(store);
+        return json(res, 200, store.settings);
+      }
+
+      if (method === 'GET' && pathname === '/api/admin/enquiries') {
+        const search = (url.searchParams.get('search') || '').trim().toLowerCase();
+        const standard = Number(url.searchParams.get('standard') || 0);
+        const status = url.searchParams.get('status') || '';
+        const from = url.searchParams.get('from') || '';
+        const to = url.searchParams.get('to') || '';
+        const page = Math.max(1, Number(url.searchParams.get('page') || 1));
+        const filtered = store.enquiries.filter((e) => {
+          if (standard && e.standard !== standard) return false;
+          if (status && e.status !== status) return false;
+          if (from && e.createdAt < `${from}T00:00:00+05:30`) return false;
+          if (to && e.createdAt > `${to}T23:59:59.999+05:30`) return false;
+          if (search) {
+            const hay = [e.enquiryId, e.studentName, e.parentName, e.name, e.mobile].filter(Boolean).join(' ').toLowerCase();
+            if (!hay.includes(search)) return false;
+          }
+          return true;
+        });
+        const pages = Math.max(1, Math.ceil(filtered.length / 20));
+        return json(res, 200, { items: filtered.slice((page - 1) * 20, page * 20), total: filtered.length, pages });
+      }
+
+      const enquiryMatch = pathname.match(/^\/api\/admin\/enquiries\/([^/]+)$/);
+      if (enquiryMatch) {
+        const idx = store.enquiries.findIndex((e) => e._id === enquiryMatch[1]);
+        if (idx === -1) return json(res, 404, { error: 'Enquiry not found' });
+        if (method === 'PATCH') {
+          const b = await readBody(req);
+          if (b?.status && STATUSES.includes(b.status)) store.enquiries[idx].status = b.status;
+          if (typeof b?.note === 'string' && b.note.trim()) {
+            store.enquiries[idx].notes.push({ _id: newId(), text: b.note.trim(), by: session.email, at: new Date().toISOString() });
+          }
+          await saveState(store);
+          return json(res, 200, store.enquiries[idx]);
         }
         if (method === 'DELETE') {
-          list.splice(idx, 1);
+          store.enquiries.splice(idx, 1);
+          await saveState(store);
           return json(res, 200, { ok: true });
         }
       }
-    }
-  }
 
-  return json(res, 404, { error: 'Not found' });
+      if (method === 'POST' && pathname === '/api/admin/results-bulk') {
+        const b = await readBody(req);
+        const ids = new Set(Array.isArray(b?.ids) ? b.ids : []);
+        if (b?.action === 'publish') {
+          if (!b?.consent) return json(res, 400, { error: 'Confirm parental consent before publishing.' });
+          for (const r of store.results) {
+            if (ids.has(r._id)) {
+              r.published = true;
+              r.consent = true;
+              if (b.year) r.year = String(b.year);
+            }
+          }
+        } else if (b?.action === 'unpublish') {
+          for (const r of store.results) if (ids.has(r._id)) r.published = false;
+        }
+        await saveState(store);
+        return json(res, 200, { ok: true });
+      }
+
+      const resMatch = pathname.match(/^\/api\/admin\/(courses|results|faculty|gallery|testimonials)(?:\/([^/]+))?$/);
+      if (resMatch) {
+        const [, kind, id] = resMatch;
+        const list = store[kind];
+        const imgKey = kind === 'gallery' ? 'image' : 'photo';
+        if (!id && method === 'GET') return json(res, 200, list);
+        if (!id && method === 'POST') {
+          const body = await readBody(req);
+          const doc = { _id: newId(), ...body };
+          list.unshift(doc);
+          await saveState(store);
+          return json(res, 201, doc);
+        }
+        if (id) {
+          const idx = list.findIndex((x) => x._id === id);
+          if (idx === -1) return json(res, 404, { error: 'Not found' });
+          if (method === 'PUT') {
+            const oldUrl = list[idx]?.[imgKey]?.publicId;
+            const body = await readBody(req);
+            list[idx] = { ...list[idx], ...body, _id: id };
+            await saveState(store);
+            const newUrl = list[idx]?.[imgKey]?.publicId;
+            if (oldUrl && oldUrl !== newUrl) await removeBlobUrl(oldUrl);
+            return json(res, 200, list[idx]);
+          }
+          if (method === 'DELETE') {
+            const oldUrl = list[idx]?.[imgKey]?.publicId;
+            list.splice(idx, 1);
+            await saveState(store);
+            if (oldUrl) await removeBlobUrl(oldUrl);
+            return json(res, 200, { ok: true });
+          }
+        }
+      }
+    }
+
+    return json(res, 404, { error: 'Not found' });
+  } catch (err) {
+    console.error('API error:', err);
+    return json(res, 500, { error: 'Something went wrong. Please try again.' });
+  }
 }

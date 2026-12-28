@@ -1,12 +1,17 @@
 {
   "name": "sahyadri-coaching-classes",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "install:all": "npm ci --prefix server --include=dev && npm ci --prefix client --include=dev",
     "build": "npm run build --prefix client && npm run build --prefix server",
     "start": "npm start --prefix server",
     "seed": "npm run seed --prefix server",
     "create-admin": "npm run create-admin --prefix server"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.9.0"
   }
 }
