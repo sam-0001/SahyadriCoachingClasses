@@ -1,5 +1,6 @@
 import '@fontsource-variable/manrope';
 import '@fontsource-variable/noto-sans-devanagari';
+import { domAnimation, LazyMotion, MotionConfig } from 'motion/react';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
@@ -45,4 +46,12 @@ function App() {
   );
 }
 
-createRoot(document.getElementById('root')!).render(<StrictMode><App /></StrictMode>);
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <LazyMotion features={domAnimation}>
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
+    </LazyMotion>
+  </StrictMode>,
+);

@@ -1,7 +1,10 @@
 import { ChevronDown, Menu, MessageCircle, Phone, X } from 'lucide-react';
+import { AnimatePresence } from 'motion/react';
+import * as m from 'motion/react-m';
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { prettyPhone, tel, useApi, wa, type Course } from '../lib';
+import { EASE_OUT } from './Motion';
 import { useSettings } from './ui';
 
 const NAV = [
@@ -63,7 +66,7 @@ function Header({ courses }: { courses: Course[] }) {
 
   return (
     <header
-      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-md transition-all duration-200 ${
+      className={`sticky top-0 z-40 border-b bg-white/95 backdrop-blur-md transition-[border-color,box-shadow] duration-200 ease-out ${
         scrolled ? 'border-line shadow-[0_6px_20px_-14px_rgba(23,61,41,0.3)]' : 'border-line/80'
       }`}
     >
@@ -92,27 +95,33 @@ function Header({ courses }: { courses: Course[] }) {
                 >
                   <ChevronDown size={15} className={`transition-transform duration-200 ${drop ? 'rotate-180' : ''}`} aria-hidden />
                 </button>
-                {drop && (
-                  <ul
-                    role="menu"
-                    className="absolute left-0 top-full mt-1 w-52 overflow-hidden rounded-md border border-line bg-white py-1.5 shadow-[0_14px_32px_-12px_rgba(23,61,41,0.22)]"
-                  >
-                    {courses.map((c) => (
-                      <li key={c._id} role="none">
-                        <Link
-                          role="menuitem"
-                          className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-ink transition-colors hover:bg-soft hover:text-deep"
-                          to={`/courses/${c.slug}`}
-                        >
-                          <span>{c.title}</span>
-                          <span className="rounded bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">
-                            {c.programme === 'ssc' ? 'SSC' : c.standard}
-                          </span>
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                )}
+                <AnimatePresence>
+                  {drop && (
+                    <m.ul
+                      role="menu"
+                      initial={{ opacity: 0, y: 6, scale: 0.97 }}
+                      animate={{ opacity: 1, y: 0, scale: 1, transition: { duration: 0.2, ease: EASE_OUT } }}
+                      exit={{ opacity: 0, y: -4, scale: 0.98, transition: { duration: 0.15, ease: EASE_OUT } }}
+                      style={{ transformOrigin: 'top left' }}
+                      className="absolute left-0 top-full mt-1 w-52 overflow-hidden rounded-md border border-line bg-white py-1.5 shadow-[0_14px_32px_-12px_rgba(23,61,41,0.22)]"
+                    >
+                      {courses.map((c) => (
+                        <li key={c._id} role="none">
+                          <Link
+                            role="menuitem"
+                            className="flex items-center justify-between px-4 py-2.5 text-sm font-medium text-ink transition-colors duration-150 hover:bg-soft hover:text-deep"
+                            to={`/courses/${c.slug}`}
+                          >
+                            <span>{c.title}</span>
+                            <span className="rounded bg-forest/10 px-2 py-0.5 text-[11px] font-bold text-forest">
+                              {c.programme === 'ssc' ? 'SSC' : c.standard}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </m.ul>
+                  )}
+                </AnimatePresence>
               </div>
             ),
           )}
@@ -263,11 +272,11 @@ function WhatsAppFloat({ phone, liftMobile }: { phone: string; liftMobile: boole
       target="_blank"
       rel="noreferrer"
       aria-label="Enquire Now on WhatsApp"
-      className={`group fixed right-4 z-40 flex h-14 items-center rounded-full border-0 bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.42)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1fb858] hover:shadow-[0_12px_28px_rgba(37,211,102,0.5)] active:scale-95 md:bottom-6 md:right-6 ${
+      className={`group fixed right-4 z-40 flex h-14 items-center rounded-full border-0 bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.42)] transition-[transform,scale,background-color,box-shadow] duration-150 ease-out hover:-translate-y-0.5 hover:bg-[#1fb858] hover:shadow-[0_12px_28px_rgba(37,211,102,0.5)] active:scale-[0.96] md:bottom-6 md:right-6 ${
         liftMobile ? 'bottom-20' : 'bottom-5'
       }`}
     >
-      <span className="max-w-0 overflow-hidden whitespace-nowrap pl-0 text-sm font-bold opacity-0 transition-all duration-200 group-hover:max-w-36 group-hover:pl-5 group-hover:pr-1 group-hover:opacity-100 group-focus-visible:max-w-36 group-focus-visible:pl-5 group-focus-visible:pr-1 group-focus-visible:opacity-100">
+      <span className="max-w-0 overflow-hidden whitespace-nowrap pl-0 text-sm font-bold opacity-0 transition-[max-width,opacity,padding] duration-200 ease-out group-hover:max-w-36 group-hover:pl-5 group-hover:pr-1 group-hover:opacity-100 group-focus-visible:max-w-36 group-focus-visible:pl-5 group-focus-visible:pr-1 group-focus-visible:opacity-100">
         Enquire Now
       </span>
       <span className="flex h-14 w-14 shrink-0 items-center justify-center">
