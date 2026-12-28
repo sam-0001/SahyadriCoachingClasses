@@ -2,12 +2,14 @@ import {
   ArrowRight,
   Award,
   BookOpen,
+  ChevronRight,
   ClipboardCheck,
   GraduationCap,
+  Lightbulb,
   LineChart,
   PencilLine,
   Phone,
-  Sparkles,
+  TrendingUp,
   UserRound,
   Users,
 } from 'lucide-react';
@@ -28,12 +30,12 @@ const WHY = [
 ] as const;
 
 const STAGES = [
-  ['Understand', 'Concepts explained clearly, with examples.'],
-  ['Practise', 'Guided exercises, then independent work.'],
-  ['Evaluate', 'Tests that show strengths and gaps.'],
-  ['Improve', 'Mistakes reviewed and doubts cleared.'],
-  ['Achieve', 'Confidence carried into examinations.'],
-];
+  [Lightbulb, 'Understand', 'Concepts explained clearly, with examples.'],
+  [PencilLine, 'Practise', 'Guided exercises, then independent work.'],
+  [ClipboardCheck, 'Evaluate', 'Tests that show strengths and gaps.'],
+  [TrendingUp, 'Improve', 'Mistakes reviewed and doubts cleared.'],
+  [Award, 'Achieve', 'Confidence carried into examinations.'],
+] as const;
 
 export default function Home() {
   useTitle('Coaching Classes in Jamner for 5th to 10th');
@@ -57,7 +59,7 @@ export default function Home() {
         <div className="wrap grid gap-10 py-10 md:py-16 lg:grid-cols-[1.15fr_1fr] lg:items-stretch">
           <div className="reveal self-center">
             <span className="inline-flex items-center gap-2 rounded-full border border-forest/20 bg-forest/[0.06] px-3.5 py-1.5 text-xs font-bold uppercase tracking-[0.14em] text-forest">
-              <Sparkles size={13} aria-hidden />
+              <span className="h-1.5 w-1.5 rounded-full bg-forest" aria-hidden />
               Admissions Open · Jamner
             </span>
             <h1 className="mt-5 whitespace-pre-line text-[2.25rem] font-extrabold leading-[1.08] sm:text-5xl lg:text-[3.35rem]">
@@ -281,21 +283,33 @@ export default function Home() {
         </section>
       )}
 
-      <section className="surface-dark section hero-grid-bg bg-deep text-white">
+      <section className="surface-dark section bg-deep text-white">
         <div className="wrap">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Teaching approach</p>
-          <h2 className="h2 !text-white">How learning moves forward.</h2>
-          <ol className="mt-12 grid gap-6 md:grid-cols-5 md:gap-0">
-            {STAGES.map(([t, d], i) => (
-              <li
-                key={t}
-                className="relative border-white/25 pl-6 max-md:border-l-2 md:border-t md:pl-0 md:pr-6 md:pt-7"
-              >
-                <span className="absolute -left-[13px] top-0 inline-flex h-6 w-6 items-center justify-center rounded-full bg-gold text-[11px] font-extrabold text-deep md:left-0 md:-top-3">
-                  {i + 1}
-                </span>
-                <h3 className="text-xl font-bold !text-white">{t}</h3>
-                <p className="mt-2 text-sm leading-relaxed text-white/80">{d}</p>
+          <div className="max-w-2xl">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-gold">Teaching approach</p>
+            <h2 className="h2 !text-white">How learning moves forward.</h2>
+            <p className="mt-3 text-base text-white/75">A structured five-step cycle followed across every subject and batch.</p>
+          </div>
+          <ol className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-5 lg:gap-3">
+            {STAGES.map(([Icon, t, d], i) => (
+              <li key={t} className="relative flex flex-col">
+                <div className="flex h-full flex-col rounded-lg border border-white/15 bg-white/[0.06] p-5 transition-colors duration-200 hover:border-gold/50 hover:bg-white/[0.1]">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex h-10 w-10 items-center justify-center rounded-md bg-gold/15 text-gold">
+                      <Icon size={20} strokeWidth={1.8} aria-hidden />
+                    </span>
+                    <span className="text-xs font-bold tracking-[0.12em] text-white/50">0{i + 1}</span>
+                  </div>
+                  <h3 className="mt-5 text-lg font-bold !text-white">{t}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-white/80">{d}</p>
+                </div>
+                {i < STAGES.length - 1 && (
+                  <ChevronRight
+                    size={16}
+                    aria-hidden
+                    className="pointer-events-none absolute -right-2.5 top-1/2 z-10 hidden -translate-y-1/2 text-gold/70 lg:block"
+                  />
+                )}
               </li>
             ))}
           </ol>
@@ -357,23 +371,42 @@ export default function Home() {
         </section>
       )}
 
-      <section className="surface-dark relative overflow-hidden bg-burgundy py-16 text-white">
-        <div className="pointer-events-none absolute -right-12 -bottom-16 h-64 w-64 rounded-full bg-white/10 blur-3xl" aria-hidden />
-        <div className="wrap relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="max-w-xl">
-            <h2 className="text-3xl font-extrabold !text-white md:text-4xl">Experience the Sahyadri Way of Learning.</h2>
-            <p className="mt-3 text-lg text-white/90">Book a free demo class and experience our teaching approach first-hand.</p>
-          </div>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row">
-            <Link to="/book-demo" className="btn border-white bg-white text-burgundy shadow-sm hover:bg-ivory">
-              Book Free Demo Class
-            </Link>
-            {s.phones[0] && (
-              <a href={tel(s.phones[0])} className="btn border-white/45 bg-transparent text-white hover:border-white hover:bg-white/10">
-                <Phone size={16} aria-hidden />
-                Call Now
-              </a>
-            )}
+      <section className="border-t border-line bg-ivory py-16 md:py-20">
+        <div className="wrap">
+          <div className="relative flex flex-col gap-8 overflow-hidden rounded-xl border border-line border-l-4 border-l-burgundy bg-white p-7 shadow-[0_14px_36px_-22px_rgba(23,61,41,0.22)] md:flex-row md:items-center md:justify-between md:p-12">
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 220 140"
+              className="pointer-events-none absolute right-0 bottom-0 hidden h-36 w-56 text-forest/[0.06] md:block"
+              fill="none"
+            >
+              <path d="M10 130L75 42L118 98L152 58L210 130" stroke="currentColor" strokeWidth="6" strokeLinecap="round" strokeLinejoin="round" />
+              <path d="M52 130L75 98L98 130" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+            <div className="relative max-w-xl">
+              <p className="eyebrow">
+                <span className="h-1.5 w-1.5 rounded-full bg-burgundy" aria-hidden />
+                Free Demo Class
+              </p>
+              <h2 className="mt-3 text-2xl font-extrabold leading-tight text-deep sm:text-3xl md:text-4xl">
+                Experience the Sahyadri Way of Learning.
+              </h2>
+              <p className="mt-3 text-base leading-relaxed text-ink/75 sm:text-lg">
+                Attend a demo class, meet our teachers, and see how we build strong fundamentals before deciding.
+              </p>
+            </div>
+            <div className="relative flex shrink-0 flex-col gap-3 sm:flex-row">
+              <Link to="/book-demo" className="btn-primary">
+                Book Free Demo Class
+                <ArrowRight size={16} aria-hidden />
+              </Link>
+              {s.phones[0] && (
+                <a href={tel(s.phones[0])} className="btn-line">
+                  <Phone size={16} aria-hidden />
+                  Call Now
+                </a>
+              )}
+            </div>
           </div>
         </div>
       </section>
