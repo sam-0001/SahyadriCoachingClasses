@@ -256,10 +256,34 @@ function Footer({ courses }: { courses: Course[] }) {
   );
 }
 
+function WhatsAppFloat({ phone, liftMobile }: { phone: string; liftMobile: boolean }) {
+  return (
+    <a
+      href={wa(phone)}
+      target="_blank"
+      rel="noreferrer"
+      aria-label="Enquire Now on WhatsApp"
+      className={`group fixed right-4 z-40 flex h-14 items-center rounded-full border-0 bg-[#25D366] text-white shadow-[0_8px_24px_rgba(37,211,102,0.42)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#1fb858] hover:shadow-[0_12px_28px_rgba(37,211,102,0.5)] active:scale-95 md:bottom-6 md:right-6 ${
+        liftMobile ? 'bottom-20' : 'bottom-5'
+      }`}
+    >
+      <span className="max-w-0 overflow-hidden whitespace-nowrap pl-0 text-sm font-bold opacity-0 transition-all duration-200 group-hover:max-w-36 group-hover:pl-5 group-hover:pr-1 group-hover:opacity-100 group-focus-visible:max-w-36 group-focus-visible:pl-5 group-focus-visible:pr-1 group-focus-visible:opacity-100">
+        Enquire Now
+      </span>
+      <span className="flex h-14 w-14 shrink-0 items-center justify-center">
+        <svg viewBox="0 0 32 32" className="h-7 w-7 fill-current" aria-hidden="true">
+          <path d="M16.02 3C8.84 3 3 8.82 3 15.98c0 2.3.6 4.54 1.74 6.52L3 29l6.68-1.75a13.02 13.02 0 0 0 6.34 1.63h.01C23.2 28.88 29 23.06 29 15.9S23.2 3 16.02 3Zm0 23.7c-1.95 0-3.86-.52-5.53-1.51l-.4-.23-3.96 1.04 1.06-3.86-.26-.4a10.72 10.72 0 0 1-1.65-5.76C5.28 10.02 10.1 5.2 16.02 5.2c2.87 0 5.56 1.12 7.59 3.15a10.67 10.67 0 0 1 3.14 7.56c0 5.93-4.82 10.79-10.73 10.79Zm5.9-8.06c-.32-.16-1.9-.94-2.2-1.05-.3-.1-.51-.16-.72.16-.22.32-.83 1.05-1.02 1.26-.19.22-.38.24-.7.08-.32-.16-1.36-.5-2.6-1.6-.96-.86-1.61-1.92-1.8-2.24-.19-.32-.02-.5.14-.65.14-.14.32-.38.48-.56.16-.19.22-.32.32-.54.11-.22.05-.4-.03-.56-.08-.16-.72-1.74-.99-2.38-.26-.62-.53-.54-.72-.55l-.62-.01c-.21 0-.56.08-.86.4-.3.32-1.12 1.1-1.12 2.68s1.15 3.1 1.31 3.32c.16.21 2.26 3.45 5.48 4.84.77.33 1.36.53 1.83.67.77.25 1.47.21 2.02.13.62-.09 1.9-.78 2.17-1.53.27-.75.27-1.4.19-1.53-.08-.14-.3-.22-.62-.38Z" />
+        </svg>
+      </span>
+    </a>
+  );
+}
+
 export default function Layout() {
   const { pathname } = useLocation();
   const { data: courses = [] } = useApi<Course[]>('/courses');
   const s = useSettings();
+  const showMobileBar = Boolean(s.phones[0] && !['/book-demo', '/contact'].includes(pathname));
   useEffect(() => { scrollTo({ top: 0, behavior: 'instant' }); }, [pathname]);
   return (
     <>
@@ -272,7 +296,8 @@ export default function Layout() {
       <Header courses={courses} />
       <main id="main" className="min-h-[70vh]"><Outlet /></main>
       <Footer courses={courses} />
-      {s.phones[0] && !['/book-demo', '/contact'].includes(pathname) && (
+      {s.whatsapp && <WhatsAppFloat phone={s.whatsapp} liftMobile={showMobileBar} />}
+      {showMobileBar && (
         <div className="sticky bottom-0 z-30 grid grid-cols-2 border-t border-line bg-white/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-6px_20px_-10px_rgba(23,61,41,0.2)] backdrop-blur-md md:hidden">
           <a href={tel(s.phones[0])} className="flex min-h-13 items-center justify-center gap-2 text-sm font-bold text-deep active:bg-soft">
             <Phone size={16} aria-hidden /> Call Now
