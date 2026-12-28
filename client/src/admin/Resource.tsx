@@ -1,3 +1,4 @@
+import { ImagePlus } from 'lucide-react';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Status, useSettings } from '../components/ui';
 import { api, ApiError, useApi } from '../lib';
@@ -73,7 +74,7 @@ export default function Resource({ type }: { type: string }) {
       <button className="btn-green mb-5" onClick={() => setEditing(null)}>Add {CONFIG[type].one}</button>
       {isResults && (
         <div className="card mb-5 p-4">
-          <p className="text-sm">Check each name and percentage against the marksheet. Then tick the students, enter the exam year and publish.</p>
+          <p className="text-sm">Click <b>Edit</b> on any student to upload their photograph (max 3 MB). Verify each name and percentage against the marksheet, then tick students, enter the exam year and publish.</p>
           <div className="mt-3 flex flex-wrap items-end gap-3">
             <label className="label">Exam year<input className="field" value={year} onChange={(e) => setYear(e.target.value)} /></label>
             <label className="flex max-w-xs gap-2 text-sm"><input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />Parents of the selected students have consented</label>
@@ -92,7 +93,19 @@ export default function Resource({ type }: { type: string }) {
             return (
               <li key={r._id} className="flex flex-wrap items-center gap-3 border-b border-line p-3">
                 {isResults && <input type="checkbox" aria-label={`Select ${r.name}`} checked={picked.includes(r._id)} onChange={(e) => setPicked(e.target.checked ? [...picked, r._id] : picked.filter((x) => x !== r._id))} />}
-                {img && <img src={img} alt="" loading="lazy" className="h-14 w-12 object-cover object-top" />}
+                {img ? (
+                  <img src={img} alt="" loading="lazy" className="h-14 w-12 rounded object-cover object-top" />
+                ) : (isResults || type === 'faculty' || type === 'gallery') ? (
+                  <button
+                    type="button"
+                    onClick={() => setEditing(r)}
+                    title="Upload photo"
+                    aria-label={`Upload photo for ${r.name || r.title || r.description}`}
+                    className="flex h-14 w-12 shrink-0 items-center justify-center rounded border border-dashed border-[#bdb8a9] bg-soft text-ink/50 transition-colors hover:border-forest hover:text-forest"
+                  >
+                    <ImagePlus size={18} aria-hidden />
+                  </button>
+                ) : null}
                 <div className="min-w-32 grow"><b>{r.name || r.title || r.description}</b><p className="text-sm text-ink/60">{isResults ? `Class ${r.standard} · ${r.percentage}% · ${r.year || 'year not set'}` : r.qualification || r.category || r.summary || r.review?.slice(0, 80)}</p></div>
                 <span className={`rounded-full border px-2.5 py-0.5 text-xs font-bold ${state === 'Published' || state === 'Visible' ? 'border-forest/30 bg-forest/10 text-forest' : 'border-line bg-soft text-ink/70'}`}>{state}</span>
                 <button className="link" onClick={() => setEditing(r)}>Edit</button>

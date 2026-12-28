@@ -118,6 +118,60 @@ const json = (res, status, data) => {
   res.end(JSON.stringify(data));
 };
 
+const MAX_UPLOAD_BYTES = 3 * 1024 * 1024;
+const ALLOWED_MIME = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+
+const detectImageMime = (buf) => {
+  if (buf.length >= 3 && buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'image/jpeg';
+  if (buf.length >= 8 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'image/png';
+  if (buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP') return 'image/webp';
+  if (buf.length >= 12 && buf.subarray(4, 8).toString('ascii') === 'ftyp') {
+    const brand = buf.subarray(8, 12).toString('ascii');
+    if (brand === 'avif' || brand === 'avis' || brand === 'mif1') return 'image/avif';
+  }
+  return '';
+};
+
+const parseMultipartImage = async (req) => {
+  const ct = String(req.headers['content-type'] || '');
+  const m = ct.match(/boundary=(?:"([^"]+)"|([^;\s]+))/i);
+  if (!m) return { error: 'Invalid upload request.' };
+  const boundary = Buffer.from(`--${m[1] || m[2]}`);
+
+  const chunks = [];
+  let total = 0;
+  const hardLimit = MAX_UPLOAD_BYTES + 256 * 1024;
+  for await (const c of req) {
+    total += c.length;
+    if (total > hardLimit) return { error: 'Image must be 3 MB or smaller.' };
+    chunks.push(c);
+  }
+  const raw = Buffer.concat(chunks);
+  let pos = raw.indexOf(boundary);
+  while (pos !== -1) {
+    pos += boundary.length;
+    if (raw.subarray(pos, pos + 2).toString('ascii') === '--') break;
+    if (raw.subarray(pos, pos + 2).toString('ascii') === '\r\n') pos += 2;
+    const next = raw.indexOf(boundary, pos);
+    if (next === -1) break;
+    const headerEnd = raw.indexOf('\r\n\r\n', pos);
+    if (headerEnd === -1 || headerEnd >= next) { pos = next; continue; }
+    const headers = raw.subarray(pos, headerEnd).toString('latin1');
+    if (/name="image"/i.test(headers)) {
+      let bodyEnd = next;
+      if (raw[bodyEnd - 2] === 13 && raw[bodyEnd - 1] === 10) bodyEnd -= 2;
+      const buf = raw.subarray(headerEnd + 4, bodyEnd);
+      if (!buf.length) return { error: 'No image received.' };
+      if (buf.length > MAX_UPLOAD_BYTES) return { error: 'Image must be 3 MB or smaller.' };
+      const mime = detectImageMime(buf);
+      if (!mime || !ALLOWED_MIME.has(mime)) return { error: 'Please upload a JPG, PNG, WebP or AVIF image.' };
+      return { buf, mime };
+    }
+    pos = next;
+  }
+  return { error: 'No image received.' };
+};
+
 const readBody = async (req) => {
   if (req.body && typeof req.body === 'object') return req.body;
   if (typeof req.body === 'string') {
@@ -313,7 +367,10 @@ export default async function handler(req, res) {
     }
 
     if (method === 'POST' && pathname === '/api/admin/upload') {
-      return json(res, 501, { error: 'Image uploads require Cloudinary or Vercel Blob storage (not enabled in demo mode).' });
+      const parsed = await parseMultipartImage(req);
+      if (parsed.error) return json(res, 400, { error: parsed.error });
+      const dataUrl = `data:${parsed.mime};base64,${parsed.buf.toString('base64')}`;
+      return json(res, 201, { url: dataUrl, publicId: `demo-${newId()}` });
     }
 
     if (method === 'PUT' && pathname === '/api/admin/settings') {

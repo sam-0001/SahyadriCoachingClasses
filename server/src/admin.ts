@@ -98,7 +98,7 @@ adminApi.delete('/enquiries/:id', async (req, res) => {
 });
 
 /* Image upload */
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 3 * 1024 * 1024, files: 1 } });
 adminApi.post('/upload', upload.single('image'), async (req, res) => {
   if (!req.file) throw new HttpError(400, 'No image received.');
   res.status(201).json(await storeImage(req.file.buffer));
